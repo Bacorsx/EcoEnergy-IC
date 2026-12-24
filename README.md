@@ -100,6 +100,12 @@ El primer comando solo comprueba. El segundo guarda la nueva versión, conserva 
 
 Los sitios de CGE y Edelmag no permiten la lectura automática: descarga sus pliegos con el navegador. En CGE, el sector termina en A (red aérea), S1 (alta tensión subterránea), S2 (baja tensión subterránea) o S3 (ambas).
 
+## Documentación
+
+- [Arquitectura](docs/arquitectura.md): módulos, modelo de datos, flujos y seguridad, con diagramas.
+- [Requisitos](docs/requisitos.md): qué debe hacer la app y qué prueba lo comprueba.
+- [Decisiones técnicas](docs/decisiones.md): por qué se hizo así y qué costo tiene.
+
 ## Análisis con datos de Chile
 
 [analisis/](analisis/README.md) estudia 490.758 registros de facturación eléctrica de la Comisión Nacional de Energía (2015 a 2024, 330 comunas) con SQL y Python. Entre otros resultados, el 86 % de los clientes BT2 paga como "presente en punta", la clasificación más cara.
@@ -140,7 +146,7 @@ EcoEnergy-IC/
 ├── monitoreo/              # Configuración del proyecto Django (settings, urls, wsgi)
 ├── usuarios/               # Modelo de usuario personalizado y vistas de autenticación
 ├── templates/              # Plantillas HTML globales
-├── docs/                   # Capturas de pantalla
+├── docs/                   # Arquitectura, requisitos, decisiones y capturas
 ├── static/                 # Archivos estáticos (CSS, JS, imágenes)
 ├── manage.py               # Script de gestión de Django
 └── requirements.txt        # Lista de dependencias
