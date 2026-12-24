@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load humanize static %}
+{% block title %}Mediciones · {{ local.nombre }} · EcoEnergy{% endblock %}
+{% block content %}
+{% include "locales/_elegir_local.html" with ruta="mediciones:panel" %}
+
+{% if not analisis.puntos %}
+<section class="vacio">
+  <h1>Compara la estimación con tu consumo real</h1>
+  <p>Sube el archivo de tu medidor con el consumo por hora de cada equipo. La app aprende qué es habitual y te avisa cuando algo cambia.</p>
+  <a class="btn btn-dark" href="{% url 'mediciones:cargar' local.pk %}">Cargar lecturas</a>
+</section>
+{% else %}
+
+{% if analisis.simulado %}<p class="aviso"><strong>Datos simulados.</strong> Este local incluye consumos inventados para mostrar la app. No describen un negocio real.</p>{% endif %}
+
+<section class="respuesta">
+  <p class="muted">{{ analisis.desde|date:"j M" }} al {{ analisis.hasta|date:"j M Y, H:i" }}</p>
+  {% if analisis.extra_kwh %}
+    <h1>{% if analisis.extra_costo is not None %}Cerca de <span class="monto">${{ analisis.extra_costo|floatformat:0|intcomma }}</span> sobre lo habitual{% else %}{{ analisis.extra_kwh|floatformat:0 }} kWh sobre lo habitual{% endif %}</h1>
+    <p>{{ analisis.extra_kwh|floatformat:1 }} kWh más que en días parecidos, en cuatro semanas. Puede ser una falla, un olvido o más trabajo. Solo cuenta energía.</p>
+  {% elif analisis.sin_referencia|length == analisis.puntos|length %}
+    <h1>Aún faltan días para comparar</h1>
+    <p>La app necesita al menos cinco días parecidos de cada equipo.</p>
+  {% else %}
+    <h1>Sin consumos sobre lo habitual</h1>
+    <p>Los equipos con datos suficientes consumieron como en días parecidos.</p>
+  {% endif %}
+  <a class="btn btn-dark" href="{% url 'mediciones:cargar' local.pk %}">Cargar lecturas</a>
+</section>
+
+<section class="card">
+  <h2>Qué conviene revisar</h2>
+  <ul class="eventos">
+  {% for e in analisis.eventos|slice:":8" %}
+    <li>
+      <div><a href="?equipo={{ e.equipo.pk }}&semana={{ e.semana }}#grafico">{{ e.equipo.name }}</a>
+        <span class="pill {% if e.tipo == 'ALTO' %}warn{% else %}muted{% endif %}">{% if e.tipo == 'ALTO' %}Sobre lo habitual{% else %}Bajo lo habitual{% endif %}</span></div>
+      <strong>{{ e.diferencia|floatformat:1 }} kWh{% if e.costo %} · ${{ e.costo|floatformat:0|intcomma }}{% endif %}</strong>
+      <p class="muted">{{ e.inicio|date:"l j M, H:i" }}, durante {{ e.horas }} horas.{% if e.tipo == 'BAJO' %} Puede estar apagado o desconectado.{% endif %}</p>
+    </li>
+  {% empty %}<li><p>No hay cambios de dos o más horas seguidas.</p></li>{% endfor %}
+  </ul>
+  {% if analisis.eventos|length > 8 %}<p class="muted">Se muestran los 8 cambios más grandes de {{ analisis.eventos|length }}.</p>{% endif %}
+  {% if analisis.sin_referencia %}<p class="muted">Sin días suficientes para comparar: {% for e in analisis.sin_referencia %}{{ e.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+</section>
+
+<section class="card" id="grafico">
+  <div class="card-head"><h2>{{ equipo.name }}, hora por hora</h2>
+    <nav class="semanas" aria-label="Cambiar semana">
+      {% if anterior is not None %}<a class="btn btn-light" href="?equipo={{ equipo.pk }}&semana={{ anterior }}#grafico">Semana anterior</a>{% endif %}
+      {% if siguiente is not None %}<a class="btn btn-light" href="?equipo={{ equipo.pk }}&semana={{ siguiente }}#grafico">Semana siguiente</a>{% endif %}
+    </nav>
+  </div>
+  <nav class="elegir" aria-label="Elegir equipo">
+    {% for e in medidos %}<a href="?equipo={{ e.pk }}#grafico" {% if e.pk == equipo.pk %}aria-current="page"{% endif %}>{{ e.name }}</a>{% endfor %}
+  </nav>
+  <div class="leyenda"><span class="l-real">Medido</span><span class="l-base">Habitual</span><span class="l-tramo">Fuera de lo habitual</span></div>
+  <p id="lectura-grafico" class="muted" aria-live="polite">{{ comienzo|date:"j M" }} al {{ termino|date:"j M" }}. Toca el gráfico para ver cada hora.</p>
+  <div class="lienzo">
+    <div class="eje"><span>{{ grafico.maximo|floatformat:2 }} kWh</span><span>{{ grafico.medio|floatformat:2 }}</span><span>0</span></div>
+    <div class="trazo" data-grafico data-inicio="{{ comienzo|date:'Y-m-d\TH:i:s' }}" tabindex="0" role="group" aria-label="Consumo por hora de {{ equipo.name }}. Usa las flechas para recorrerlo.">
+      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+        {% for t in grafico.tramos %}<rect class="g-tramo" x="{{ t.x|stringformat:'.1f' }}" y="0" width="{{ t.ancho|stringformat:'.1f' }}" height="200"/>{% endfor %}
+        <path class="g-regla" d="M0 0H1000M0 100H1000M0 200H1000"/>
+        <path class="g-base" d="{{ grafico.base }}"/><path class="g-real" d="{{ grafico.real }}"/>
+      </svg>
+      <span class="guia" hidden></span>
+    </div>
+    <div class="dias">{% for d in grafico.dias %}<span>{{ d }}</span>{% endfor %}</div>
+  </div>
+  <details><summary>Ver los datos en una tabla</summary>
+    <table class="table"><thead><tr><th>Hora</th><th class="num">Medido</th><th class="num">Habitual</th></tr></thead><tbody>
+    {% for p in grafico.puntos %}<tr><td>{{ p.fecha|date:"D j, H:i" }}</td><td class="num">{{ p.real|floatformat:3 }}</td><td class="num">{% if p.base is None %}Sin referencia{% else %}{{ p.base|floatformat:3 }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+  {{ grafico.datos|json_script:"datos-grafico" }}
+</section>
+
+<section class="card">
+  <h2>¿Qué tan cerca estuvo la estimación?</h2>
+  <table class="table"><thead><tr><th>Equipo</th><th class="num">Ficha</th><th class="num">Medido</th><th class="num">Diferencia</th></tr></thead><tbody>
+  {% for c in analisis.comparacion %}<tr><td>{{ c.equipo.name }}</td>
+    <td class="num">{% if c.estimado is None %}Sin datos{% else %}{{ c.estimado|floatformat:0 }}{% endif %}</td>
+    <td class="num">{% if c.medido is None %}Falta: {{ c.cobertura }} %{% else %}{{ c.medido|floatformat:0 }}{% endif %}</td>
+    <td class="num">{% if c.diferencia is None %}–{% else %}{% if c.diferencia > 0 %}+{% endif %}{{ c.diferencia }} %{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+  <p class="muted">En kWh por mes de 30 días. Lo medido se proyecta desde las últimas cuatro semanas y exige lecturas en 80 % de las horas. Una diferencia grande sugiere corregir la ficha o las horas de uso.</p>
+</section>
+
+<section class="card">
+  <h2>Cómo decide la app</h2>
+  <p>Compara cada hora con la misma hora de hasta 20 días anteriores con igual horario. Usa la mediana, que no se deja llevar por unos pocos días raros. Avisa si la diferencia supera la variación normal, un 25 % y 0,03 kWh, durante dos horas seguidas o más.</p>
+</section>
+{% endif %}
+
+{% if importaciones %}
+<section class="card">
+  <h2>Archivos cargados</h2>
+  <ul class="eventos">{% for i in importaciones %}
+    <li><div>{{ i.archivo }}{% if i.simulada %} <span class="pill muted">Simulado</span>{% endif %}</div><a href="{% url 'mediciones:eliminar' i.pk %}">Eliminar<span class="oculto"> {{ i.archivo }}</span></a>
+    <p class="muted">{{ i.fecha|date:"d-m-Y H:i" }} · {{ i.nuevas|intcomma }} lecturas{% if i.usuario %} · {{ i.usuario.username }}{% endif %}</p></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<p><a href="{% url 'dispositivos:dashboard' %}">Ver alertas por rango y últimas mediciones</a></p>
+<script src="{% static 'grafico.js' %}" defer></script>
+{% endblock %}

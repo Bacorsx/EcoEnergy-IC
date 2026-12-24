@@ -49,6 +49,13 @@
       {% endif %}
     </div>
 
+    <div class="field check">
+      {{ form.acepta_privacidad }}
+      <label for="{{ form.acepta_privacidad.id_for_label }}">{{ form.acepta_privacidad.label }}</label>
+    </div>
+    {% if form.acepta_privacidad.errors %}<div class="error">{{ form.acepta_privacidad.errors.0 }}</div>{% endif %}
+    <p><a href="{% url 'privacidad' %}" target="_blank">Leer la política de privacidad</a></p>
+
     <div class="actions">
       <button class="btn btn-dark" type="submit">Registrarse</button>
       <a href="{% url 'login' %}" class="btn btn-light">¿Ya tienes cuenta? Inicia sesión</a>

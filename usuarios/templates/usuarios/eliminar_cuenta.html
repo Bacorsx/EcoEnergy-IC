@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Eliminar cuenta · EcoEnergy{% endblock %}
+{% block content %}
+<section class="card"><h1>Eliminar mi cuenta</h1>
+<p><strong>No se puede deshacer.</strong> {% if es_unica %}Eres la única persona de {{ user.organization.name|default:"tu cuenta" }}: también se borrarán sus locales, equipos y mediciones.{% else %}Se borrarán tus datos personales. Los de la empresa seguirán disponibles para las demás personas.{% endif %}</p>
+<p><a href="{% url 'descargar_datos' %}">Descarga una copia</a> antes de continuar.</p>
+<form method="post">{% csrf_token %}{% for campo in form %}{% include "locales/_campo.html" %}{% endfor %}
+<button class="btn btn-dark" type="submit">Eliminar definitivamente</button> <a class="btn btn-light" href="{% url 'cuenta' %}">Cancelar</a></form></section>
+{% endblock %}

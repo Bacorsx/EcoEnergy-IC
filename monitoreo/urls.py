@@ -16,12 +16,13 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from dispositivos import views as dispositivos_views
-from django.contrib.auth.decorators import login_required
+from locales import views as locales_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("usuarios/", include("usuarios.urls")),
     path("dispositivos/", include("dispositivos.urls")),
-    path("", login_required(dispositivos_views.dashboard), name="dashboard"), # Página principal requiere login
+    path("locales/", include("locales.urls")),
+    path("mediciones/", include("mediciones.urls")),
+    path("", locales_views.inicio, name="dashboard"), # Página principal requiere login
 ]

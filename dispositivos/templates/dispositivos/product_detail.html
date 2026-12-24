@@ -2,12 +2,12 @@
 {% block title %}{{ product.name }} · EcoEnergy{% endblock %}
 {% block content %}
 
-<a class="back" href="{% url 'dispositivos:product_list' %}">Volver a productos</a>
+<a class="back" href="{% url 'dispositivos:product_list' %}">Volver a equipos</a>
 <h2>{{ product.name }}</h2>
 
 <div class="grid halves">
   <section class="card">
-    <h3>Información del Producto</h3>
+    <h3>Información del Equipo</h3>
     <table class="table">
       <tr>
         <td><strong>Nombre:</strong></td>
@@ -22,11 +22,27 @@
         <td>{{ product.serial_number|default:"No especificado" }}</td>
       </tr>
       <tr>
+        <td><strong>Local:</strong></td>
+        <td>{% if product.local %}<a href="{% url 'locales:detalle' product.local.pk %}">{{ product.local.nombre }}</a>{% else %}Sin asignar{% endif %}</td>
+      </tr>
+      <tr>
+        <td><strong>Consumo:</strong></td>
+        <td>{% if product.consumo_kwh_dia is not None %}{{ product.consumo_kwh_dia|floatformat }} kWh al día{% elif product.potencia_w %}{{ product.potencia_w }} W al {{ product.factor_uso }} %{% else %}Falta la potencia{% endif %} · {{ product.get_uso_display }}</td>
+      </tr>
+      <tr>
+        <td><strong>Sello SEC:</strong></td>
+        <td>{{ product.get_sello_sec_display }}</td>
+      </tr>
+      {% if product.ficha_url %}<tr>
+        <td><strong>Ficha técnica:</strong></td>
+        <td><a href="{{ product.ficha_url }}" target="_blank" rel="noopener">Abrir ficha</a></td>
+      </tr>{% endif %}
+      <tr>
         <td><strong>Categoría:</strong></td>
         <td>{{ product.category.name }}</td>
       </tr>
       <tr>
-        <td><strong>Dispositivo:</strong></td>
+        <td><strong>Medidor:</strong></td>
         <td>
           {% if product.device %}
             <a href="{% url 'dispositivos:device_detail' product.device.pk %}">{{ product.device.name }}</a>
@@ -42,8 +58,8 @@
       <tr>
         <td><strong>Organización:</strong></td>
         <td>
-          {% if product.device and product.device.organization %}
-            {{ product.device.organization.name }}
+          {% if product.organization %}
+            {{ product.organization.name }}
           {% else %}
             —
           {% endif %}
@@ -60,8 +76,8 @@
     </table>
 
     <div class="mt-16">
-      <a class="btn btn-primary" href="{% url 'dispositivos:product_update' product.pk %}">Editar producto</a>
-      <a class="btn btn-secondary" href="{% url 'dispositivos:product_delete' product.pk %}">Eliminar producto</a>
+      <a class="btn btn-dark" href="{% url 'dispositivos:product_update' product.pk %}">Editar equipo</a>
+      <a class="btn btn-light" href="{% url 'dispositivos:product_delete' product.pk %}">Eliminar equipo</a>
     </div>
   </section>
 
@@ -116,7 +132,7 @@
         </tbody>
       </table>
     {% else %}
-      <p class="muted">No hay mediciones registradas para este producto.</p>
+      <p class="muted">No hay mediciones registradas para este equipo.</p>
     {% endif %}
   </section>
 
@@ -124,25 +140,25 @@
     <div class="card-head">
       <h3>Alertas Recientes</h3>
     </div>
-    {% if alerts and alerts|length %}
+    {% if events %}
       <ul class="alerts">
-        {% for alert in alerts %}
+        {% for event in events %}
           <li>
             <div class="row">
-              <span class="pill {% if alert.severity == 'GRAVE' %}danger{% elif alert.severity == 'ALTO' %}warn{% else %}muted{% endif %}">
-                {{ alert.get_severity_display }}
+              <span class="pill {% if event.product_alert.alert.severity == 'GRAVE' %}danger{% elif event.product_alert.alert.severity == 'ALTO' %}warn{% else %}muted{% endif %}">
+                {{ event.product_alert.alert.get_severity_display }}
               </span>
-              <span class="muted">{{ alert.created_at|date:"d/m/Y H:i" }}</span>
+              <span class="muted">{{ event.created_at|date:"d/m/Y H:i" }}</span>
             </div>
-            <p>{{ alert.message }}</p>
-            {% if alert.is_resolved %}
-              <small class="muted">Resuelta el {{ alert.resolved_at|date:"d/m/Y H:i" }}</small>
+            <p>{{ event.measurement.value }} {{ event.measurement.unit }}{% if event.product_alert.alert.message %} · {{ event.product_alert.alert.message }}{% endif %}</p>
+            {% if event.is_resolved %}
+              <small class="muted">Resuelta el {{ event.resolved_at|date:"d/m/Y H:i" }}</small>
             {% endif %}
           </li>
         {% endfor %}
       </ul>
     {% else %}
-      <p class="muted">No hay alertas para este producto.</p>
+      <p class="muted">No hay alertas para este equipo.</p>
     {% endif %}
   </section>
 </div>

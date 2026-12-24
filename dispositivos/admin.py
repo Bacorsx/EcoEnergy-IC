@@ -66,7 +66,9 @@ class DeviceAdmin(admin.ModelAdmin):
             # Quita los que ya no están marcados
             Product.objects.filter(device=obj).exclude(pk__in=selected_ids).update(device=None)
             # Asocia los marcados
-            Product.objects.filter(pk__in=selected_ids).update(device=obj)
+            Product.objects.filter(pk__in=selected_ids).update(
+                device=obj, organization=obj.organization
+            )
 
 
 # ---------- Inlines para gestionar rangos por producto ----------
@@ -79,8 +81,8 @@ class ProductAlertInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "device", "category", "serial_number", "estado")
-    list_filter  = ("category", "device", "estado")
+    list_display = ("name", "organization", "device", "category", "serial_number", "estado")
+    list_filter  = ("organization", "category", "device", "estado")
     search_fields = ("name", "serial_number")
     inlines = [ProductAlertInline]
 

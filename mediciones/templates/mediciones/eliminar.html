@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Eliminar carga · EcoEnergy{% endblock %}
+{% block content %}
+<section class="card"><h1>¿Eliminar {{ carga.archivo }}?</h1>
+<p>Se borrarán sus {{ carga.nuevas }} lecturas y las alertas que generaron. No se puede deshacer, pero puedes volver a subir el archivo.</p>
+<form method="post">{% csrf_token %}<button class="btn btn-dark" type="submit">Eliminar lecturas</button> <a class="btn btn-light" href="{% url 'mediciones:panel' carga.local_id %}">Cancelar</a></form></section>
+{% endblock %}

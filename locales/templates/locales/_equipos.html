@@ -1,0 +1,15 @@
+{% load humanize %}
+<ul class="barras">
+{% for e in costo.equipos %}
+  <li>
+    <div><a href="{% url 'dispositivos:product_detail' e.equipo.pk %}">{{ e.equipo.name }}</a>{% if e.equipo.cantidad > 1 %} × {{ e.equipo.cantidad }}{% endif %}
+      <strong>{% if e.costo is not None %}${{ e.costo|floatformat:0|intcomma }}{% else %}{{ e.kwh|floatformat:0 }} kWh{% endif %}</strong></div>
+    <div class="barra" aria-hidden="true"><span style="width:{{ e.porcentaje }}%"></span></div>
+    <small class="muted">{{ e.kwh|floatformat:0 }} kWh al mes · {{ e.porcentaje }} % de la energía</small>
+  </li>
+{% empty %}<li class="muted">Todavía no hay equipos con datos suficientes.</li>{% endfor %}
+</ul>
+{% if costo.sin_datos %}
+<p class="aviso">Sin calcular, porque falta su potencia, consumo u horario:
+  {% for e in costo.sin_datos %}<a href="{% url 'dispositivos:product_update' e.pk %}">{{ e.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+{% endif %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Cargar lecturas · EcoEnergy{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'mediciones:panel' local.pk %}">Volver a mediciones</a>
+<h1>Cargar lecturas de {{ local.nombre }}</h1>
+<div class="ficha">
+{% if errores %}<section class="warning-box mb-16" role="alert"><strong>No se guardó nada. Corrige el archivo y vuelve a subirlo.</strong>
+<ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul></section>{% endif %}
+{% if not equipos %}<p class="aviso">Este local no tiene equipos. <a href="{% url 'dispositivos:product_create' %}">Agrega uno</a> antes de cargar lecturas.</p>{% endif %}
+<section class="card">
+  <h2>Cómo debe ser el archivo</h2>
+  <p>Una fila por equipo y hora, con los kWh consumidos desde esa hora hasta la siguiente. Si tu medidor muestra un total acumulado, resta la lectura anterior.</p>
+  <pre class="ejemplo">fecha_hora,equipo,kwh
+2026-12-01 08:00,Vitrina,0.110
+2026-12-01 09:00,Vitrina,0.108</pre>
+  <p>El nombre debe ser igual al del equipo en la app. <a href="{% url 'mediciones:plantilla' local.pk %}">Descargar plantilla con mis equipos</a></p>
+</section>
+<form class="card" method="post" enctype="multipart/form-data">{% csrf_token %}
+  {% include "locales/_campo.html" with campo=form.archivo %}
+  {% include "locales/_campo.html" with campo=form.simulada %}
+  <button class="btn btn-dark" type="submit">Cargar lecturas</button>
+</form>
+</div>
+{% endblock %}

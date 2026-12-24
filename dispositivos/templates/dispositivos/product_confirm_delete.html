@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Eliminar Producto · EcoEnergy{% endblock %}
+{% block title %}Eliminar Equipo · EcoEnergy{% endblock %}
 {% block content %}
 
-<a class="back" href="{% url 'dispositivos:product_detail' product.pk %}">Volver al producto</a>
+<a class="back" href="{% url 'dispositivos:product_detail' product.pk %}">Volver al equipo</a>
 
 <h2>Confirmar Eliminación</h2>
 
 <section class="card">
   <div class="text-center p-20">
     <div class="warning-icon">⚠️</div>
-    <h3>¿Estás seguro de que quieres eliminar este producto?</h3>
+    <h3>¿Estás seguro de que quieres eliminar este equipo?</h3>
     <p class="muted">Esta acción no se puede deshacer.</p>
   </div>
 
   <div class="grid halves">
     <section class="card">
-      <h3>Información del Producto</h3>
+      <h3>Información del Equipo</h3>
       <table class="table">
         <tr>
           <td><strong>Nombre:</strong></td>
@@ -34,8 +34,8 @@
           <td>{{ product.category.name }}</td>
         </tr>
         <tr>
-          <td><strong>Dispositivo:</strong></td>
-          <td>{{ product.device.name }} ({{ product.device.zone.name }})</td>
+          <td><strong>Medidor:</strong></td>
+          <td>{% if product.device %}{{ product.device.name }} ({{ product.device.zone.name }}){% else %}—{% endif %}</td>
         </tr>
       </table>
     </section>
@@ -49,20 +49,20 @@
         </li>
         <li>
           <span>Alertas asociadas:</span>
-          <span class="badge">{{ product.alerts.count }}</span>
+          <span class="badge">{{ alerts_count }}</span>
         </li>
         <li>
           <span>Reglas de alerta:</span>
-          <span class="badge">{{ product.measurementalertrule_set.count }}</span>
+          <span class="badge">{{ product.alert_links.count }}</span>
         </li>
       </ul>
       
-      {% if product.measurements.count > 0 or product.alerts.count > 0 %}
+      {% if product.measurements.count > 0 or alerts_count > 0 %}
         <div class="warning-box">
           <strong>⚠️ Advertencia:</strong>
           <p>
-            Este producto tiene {{ product.measurements.count }} mediciones y {{ product.alerts.count }} alertas asociadas. 
-            Al eliminar el producto, estos datos también se eliminarán.
+            Este equipo tiene {{ product.measurements.count }} mediciones y {{ alerts_count }} alertas asociadas. 
+            Al eliminar el equipo, estos datos también se eliminarán.
           </p>
         </div>
       {% endif %}
@@ -73,7 +73,7 @@
     <form method="post" class="inline-flex">
       {% csrf_token %}
       <button type="submit" class="btn btn-danger">
-        Sí, eliminar producto
+        Sí, eliminar equipo
       </button>
     </form>
     <a class="btn btn-secondary ml-12" href="{% url 'dispositivos:product_detail' product.pk %}">

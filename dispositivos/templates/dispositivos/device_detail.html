@@ -2,12 +2,12 @@
 {% block title %}{{ device.name }} · EcoEnergy{% endblock %}
 {% block content %}
 
-<a class="back" href="{% url 'dispositivos:device_list' %}">Volver a dispositivos</a>
+<a class="back" href="{% url 'dispositivos:device_list' %}">Volver a medidores</a>
 <h2>{{ device.name }}</h2>
 
 <div class="grid halves">
   <section class="card">
-    <h3>Información del Dispositivo</h3>
+    <h3>Información del Medidor</h3>
     <table class="table">
       <tr>
         <td><strong>Nombre:</strong></td>
@@ -36,8 +36,8 @@
     </table>
     
     <div class="mt-16">
-      <a class="btn btn-primary" href="{% url 'dispositivos:device_update' device.pk %}">Editar dispositivo</a>
-      <a class="btn btn-secondary" href="{% url 'dispositivos:device_delete' device.pk %}">Eliminar dispositivo</a>
+      <a class="btn btn-dark" href="{% url 'dispositivos:device_update' device.pk %}">Editar medidor</a>
+      <a class="btn btn-light" href="{% url 'dispositivos:device_delete' device.pk %}">Eliminar medidor</a>
     </div>
   </section>
 
@@ -45,12 +45,16 @@
     <h3>Estadísticas</h3>
     <ul class="list">
       <li>
-        <span>Total productos:</span>
+        <span>Total equipos:</span>
         <span class="badge">{{ products.count }}</span>
       </li>
       <li>
         <span>Total mediciones:</span>
-        <span class="badge">{{ products|length }}</span>
+        <span class="badge">{{ measurements_count }}</span>
+      </li>
+      <li>
+        <span>Alertas activas:</span>
+        <span class="badge">{{ alerts_active_count }}</span>
       </li>
     </ul>
   </section>
@@ -58,7 +62,7 @@
 
 <section class="card">
   <div class="card-head">
-    <h3>Productos en este Dispositivo</h3>
+    <h3>Equipos en este Medidor</h3>
     <a href="{% url 'dispositivos:product_list' %}?device={{ device.pk }}">Ver todos</a>
   </div>
   
@@ -90,7 +94,7 @@
       </tbody>
     </table>
   {% else %}
-    <p class="muted">No hay productos en este dispositivo.</p>
+    <p class="muted">No hay equipos en este medidor.</p>
   {% endif %}
 </section>
 

@@ -10,15 +10,15 @@
 </div>
 
 <section class="card">
-  {% if is_empty_alerts %}
-    <p>Sin datos</p>
+  {% if not events %}
+    <p>{% if show == 'all' %}Todavía no hay alertas.{% else %}No hay alertas pendientes.{% endif %}</p>
   {% else %}
   <table class="table">
     <thead>
       <tr>
         <th>Severidad</th>
-        <th>Producto</th>
-        <th>Dispositivo</th>
+        <th>Equipo</th>
+        <th>Medidor</th>
         <th>Medición</th>
         <th>Rango</th>
         <th>Estado</th>
@@ -28,18 +28,18 @@
       {% for e in events %}
       <tr>
         <td>
-          <span class="pill {% if e.alert.severity == 'GRAVE' %}danger{% elif e.alert.severity == 'ALTO' %}warn{% else %}muted{% endif %}">
-            {{ e.alert.severity }}
+          <span class="pill {% if e.product_alert.alert.severity == 'GRAVE' %}danger{% elif e.product_alert.alert.severity == 'ALTO' %}warn{% else %}muted{% endif %}">
+            {{ e.product_alert.alert.get_severity_display }}
           </span>
         </td>
-        <td><a href="{% url 'dispositivos:product_detail' e.product.pk %}">{{ e.product.name }}</a></td>
+        <td><a href="{% url 'dispositivos:product_detail' e.product_alert.product.pk %}">{{ e.product_alert.product.name }}</a></td>
         <td>
-          {% if e.product.device %}
-            <a href="{% url 'dispositivos:device_detail' e.product.device.pk %}">{{ e.product.device.name }}</a>
+          {% if e.product_alert.product.device %}
+            <a href="{% url 'dispositivos:device_detail' e.product_alert.product.device.pk %}">{{ e.product_alert.product.device.name }}</a>
           {% else %}—{% endif %}
         </td>
         <td>{{ e.measurement.value }} {{ e.measurement.unit }} ({{ e.measurement.measured_at|date:"d/m/Y H:i" }})</td>
-        <td>{{ e.range_min }} – {{ e.range_max }} {{ e.unit }}</td>
+        <td>{{ e.product_alert.range_min }} – {{ e.product_alert.range_max }} {{ e.product_alert.unit }}</td>
         <td>
           {% if e.is_resolved %}
             <span class="tag tag-muted">Resuelta</span>
@@ -54,6 +54,13 @@
       {% endfor %}
     </tbody>
   </table>
+  {% if events.paginator.num_pages > 1 %}
+  <div class="pagination">
+    {% if events.has_previous %}<a href="?show={{ show }}&page={{ events.previous_page_number }}">Anterior</a>{% endif %}
+    <span>Página {{ events.number }} de {{ events.paginator.num_pages }}</span>
+    {% if events.has_next %}<a href="?show={{ show }}&page={{ events.next_page_number }}">Siguiente</a>{% endif %}
+  </div>
+  {% endif %}
   {% endif %}
 </section>
 

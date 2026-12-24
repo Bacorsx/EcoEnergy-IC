@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Mi cuenta · EcoEnergy{% endblock %}
+{% block content %}
+<h1>Mi cuenta</h1>
+<section class="card"><h2>Tus datos</h2>
+<form method="post">{% csrf_token %}{% for campo in form %}{% include "locales/_campo.html" %}{% endfor %}<button class="btn btn-dark" type="submit">Guardar</button></form>
+<p class="muted">Usuario: {{ user.username }}{% if user.organization %} · Empresa: {{ user.organization.name }}{% endif %}</p></section>
+<section class="card"><h2>Tu información es tuya</h2>
+<p><a class="btn btn-light" href="{% url 'descargar_datos' %}">Descargar una copia</a> <a class="btn btn-light" href="{% url 'eliminar_cuenta' %}">Eliminar mi cuenta</a></p>
+<p><a href="{% url 'privacidad' %}">Política de privacidad</a></p></section>
+{% endblock %}

@@ -25,8 +25,7 @@ def generate_alert_events_for_measurement(measurement: Measurement) -> List[Prod
     - Rango inclusivo: [range_min, range_max].
     - Si la unidad de la regla está vacía, se toma como comodín (match con cualquiera).
       Si no está vacía, se compara normalizada con la de la medición.
-    - **No** filtramos por estado aquí para no depender de defaults durante tests.
-      Si quieres volver a exigirlo, añade .filter(estado=True) a la QuerySet de rules.
+    - Solo se evalúan reglas activas. Las borradas ya las excluye `objects`.
     """
     created: List[ProductAlertEvent] = []
 
@@ -37,11 +36,10 @@ def generate_alert_events_for_measurement(measurement: Measurement) -> List[Prod
     val = measurement.value
     mu  = _norm_unit(measurement.unit)
 
-    # Quita el filtro por estado para que el test no dependa de defaults
     rules = (
         ProductAlert.objects
         .select_related("alert", "product")
-        .filter(product=product)
+        .filter(product=product, estado="ACTIVO")
     )
 
     for rule in rules:

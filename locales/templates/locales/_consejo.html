@@ -1,0 +1,7 @@
+<article id="{{ c.clave }}" class="consejo {{ c.grupo|lower }}">
+  <span class="tipo">{{ c.nivel }}</span>
+  <h3>{{ c.titulo }}</h3>
+  <p>{{ c.porque }}</p>
+  <p><strong>Qué hacer:</strong> {{ c.accion }}</p>
+  <p class="muted">Fuente: {% for texto, url in c.fuentes %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ texto }}</a>{% else %}{{ texto }}{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+</article>

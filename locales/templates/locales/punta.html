@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Horas de punta · {{ local.nombre }} · EcoEnergy{% endblock %}
+{% block content %}
+{% include "locales/_elegir_local.html" with ruta="locales:punta" %}
+<section class="respuesta">
+  <h1>{% include "locales/_estado_punta.html" %}</h1>
+  <p>{% if estado.comienza %}Vuelven el {{ estado.comienza|date:"j \d\e F \d\e Y" }}: {% else %}Este año: {% endif %}de {{ estado.regla.desde }}:00 a {{ estado.regla.hasta }}:00, de {{ estado.regla.meses }}, {{ estado.regla.texto_dias }}.</p>
+  {% include "locales/_linea_punta.html" %}
+  {% if local.distribuidora == "NO_SE" %}<p class="aviso">Usamos el horario de Arica a Chiloé. En Aysén y Magallanes es distinto. <a href="{% url 'locales:editar' local.pk %}">Indica tu distribuidora</a></p>{% endif %}
+  {% if por_confirmar %}<p class="aviso">La tarifa de {{ local.tarifa.comuna }} no cobra transporte. Podría ser un sistema eléctrico separado, con otro horario de punta. Confírmalo con {{ local.tarifa.get_distribuidora_display }}.</p>{% endif %}
+</section>
+
+<div class="grid halves">
+<section class="card">
+  <h2>Cómo te afecta{% if local.opcion != "NO_SE" %} con {{ local.opcion }}{% endif %}</h2>
+  {% if local.opcion == "BT1" %}
+    <p>BT1 no separa un cargo por horas de punta: la potencia va dentro del precio de cada kWh. Es una tarifa residencial, así que confirma que corresponde a tu negocio.</p>
+  {% elif local.opcion == "BT2" %}
+    <p>Pagas todos los meses por la potencia contratada, la uses o no. El precio depende de si te clasifican como “presente” o “parcialmente presente” en punta.</p>
+    <p>Hoy tienes <strong>{{ local.get_punta_display|lower }}</strong>.{% if diferencia %} Entre ambas hay <strong>${{ diferencia|floatformat:0|intcomma }}</strong> de diferencia al mes con tu tarifa y tus {{ local.kw_contratados|floatformat }} kW.{% endif %}</p>
+  {% elif local.opcion == "BT3" %}
+    <p>Pagas por tu demanda máxima leída, medida cada 15 minutos. Su precio depende de cuánto la usas en punta: importa no encender los equipos grandes a la vez.</p>
+  {% elif local.opcion == "BT4.1" %}
+    <p>Contratas aparte la potencia que usas en punta. Si trasladas consumo a otra hora, podrías contratar menos en ese horario.</p>
+  {% elif local.opcion == "BT4.2" or local.opcion == "BT4.3" %}
+    <p>Te cobran la demanda máxima leída en punta. Fuera de temporada se usa el promedio de las dos mayores del período anterior: <strong>un descuido en invierno se paga el resto del año</strong>.</p>
+  {% elif local.opcion == "BT5" %}
+    <p>Tiene un cargo aparte por la demanda máxima leída en horas de punta. Evita encender los equipos grandes a la vez en ese horario.</p>
+  {% else %}
+    <p>Depende de tu tipo de tarifa, que aparece en la boleta. <a href="{% url 'locales:editar' local.pk %}">Agregarlo</a></p>
+  {% endif %}
+  {% if local.opcion == "BT4.1" or local.opcion == "BT4.2" or local.opcion == "BT4.3" or local.opcion == "BT5" %}<p class="aviso">Tu tarifa cobra la potencia en dos partes. El costo estimado de la app solo incluye una.</p>{% endif %}
+  <p>{% if local.horas_semana %}Tu local abre {{ horas_abierto|floatformat }} horas por semana en ese horario.{% else %}Falta el horario de tu local. <a href="{% url 'locales:editar' local.pk %}">Agregarlo</a>{% endif %}</p>
+</section>
+
+<section class="card">
+  <h2>¿Qué clasificación parece corresponder?</h2>
+  {% if local.opcion != "BT2" %}<p class="muted">Este cálculo está disponible para la tarifa BT2.</p>
+  {% elif not presencia.resultado %}<p>Falta {% if not local.kw_contratados %}la potencia contratada. <a href="{% url 'locales:editar' local.pk %}">Agregarla</a>{% else %}registrar tus equipos. <a href="{% url 'dispositivos:product_create' %}">Agregar equipo</a>{% endif %}</p>
+  {% else %}
+    <p class="veredicto">{% if presencia.resultado == "PARCIAL" %}Parcialmente presente{% elif presencia.resultado == "PRESENTE" %}Presente en punta{% else %}Depende de cuándo uses tus equipos{% endif %}</p>
+    <div class="medidor" role="img" aria-label="Usarías entre {{ presencia.porcentaje_minimo }} y {{ presencia.porcentaje_maximo }} por ciento de tu potencia. El límite es 50 por ciento."><span class="minimo" style="width:{{ presencia.porcentaje_minimo }}%"></span><span class="maximo" style="width:{{ presencia.porcentaje_maximo }}%"></span><i></i></div>
+    <p>Según las fichas, en punta usarías entre {{ presencia.porcentaje_minimo }} % y {{ presencia.porcentaje_maximo }} % de lo contratado. La línea marca el 50 % que separa ambas clasificaciones.</p>
+    {% if medido %}<p><strong>Medido:</strong> {{ medido.porcentaje }} % en promedio, de {{ estado.regla.desde }}:00 a {{ estado.regla.hasta }}:00, en las cuatro semanas hasta el {{ medido.hasta|date:"j M" }}{% if medido.simulado %} <span class="pill muted">Datos simulados</span>{% endif %}. {% if medido.dias_altos %}En {{ medido.dias_altos }} día{{ medido.dias_altos|pluralize }} de lunes a viernes pasó de 85 % en alguna hora.{% else %}Ningún día de lunes a viernes pasó de 85 %.{% endif %}{% if not estado.temporada %} Es un anticipo: la norma mira la temporada de punta.{% endif %}</p>{% endif %}
+    {% if presencia.resultado == "PARCIAL" and local.punta == "PRESENTE" %}<p class="aviso">Vale la pena preguntar. La distribuidora debe explicarte por escrito por qué te clasificó como presente en punta. Si no estás de acuerdo, puedes reclamar en la SEC con al menos 30 días seguidos de mediciones de la temporada.</p>{% endif %}
+    {% if presencia.faltan %}<p class="muted">Faltan datos de: {% for e in presencia.faltan %}<a href="{% url 'dispositivos:product_update' e.pk %}">{{ e.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    <details><summary>Cómo se calcula</summary><p>El mínimo suma los equipos que siempre funcionan o siguen el horario del local. El máximo supone todo encendido a la vez y a plena potencia. La norma clasifica como presente si el promedio llega a 50 % de lo contratado, o si una hora supera 85 % en cinco días hábiles del mes. Solo considera los equipos que registraste.</p><p class="muted">Fuente: <a href="https://www.bcn.cl/leychile/navegar?idNorma=1212631" target="_blank" rel="noopener">Decreto 5T de 2024, numeral 5.4</a></p></details>
+  {% endif %}
+</section>
+</div>
+
+<section class="card">
+  <h2>Qué puedes hacer</h2>
+  <ul class="tareas">
+    {% if presencia.movibles %}<li><span>Si el trabajo lo permite, usa fuera de ese horario: {% for e in presencia.movibles %}<strong>{{ e.name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.</span></li>{% endif %}
+    <li><span>No apagues refrigeradores ni congeladoras para evitar la punta: los alimentos pierden el frío.</span></li>
+    {% if sistema == "SEN" %}<li><span>Los fines de semana y festivos también cuentan. Puedes pedir por escrito a tu distribuidora que los excluya. Si eso requiere una inversión, la pagas tú.</span></li>{% endif %}
+    <li><span>Antes de bajar la potencia contratada, confirma con un instalador que alcanza. La opción elegida rige por 12 meses.</span></li>
+  </ul>
+  <p class="muted">Horario según <a href="{{ fuente.1 }}" target="_blank" rel="noopener">{{ fuente.0 }}</a>, leído el 23-12-2026. En 2026 se excluyó septiembre solo por ese año. Un nuevo decreto puede cambiarlo antes de la próxima temporada.</p>
+</section>
+{% endblock %}
