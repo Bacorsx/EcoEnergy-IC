@@ -1,16 +1,23 @@
-Proyecto usado para comprender los procesos bases de backend
-🌿 EcoEnergy-IC
-App web para que una pyme sepa cuánto gasta en luz, qué equipo pesa más y qué conviene revisar por ley y seguridad. Hecha con Django.
+# EcoEnergy
 
-https://img.shields.io/badge/Python-3.10+-blue.svg
-https://img.shields.io/badge/Django-5.2.6-green.svg
-https://img.shields.io/badge/DB-SQLite-blue.svg
-https://img.shields.io/badge/License-MIT-yellow.svg
+[![Pruebas](https://github.com/Bacorsx/EcoEnergy-IC/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Bacorsx/EcoEnergy-IC/actions/workflows/pruebas.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)
+![Django 5.2](https://img.shields.io/badge/Django-5.2-green.svg)
+[![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-yellow.svg)](LICENSE)
 
-📖 Descripción
-Cada empresa registra sus locales, horarios y equipos. La app estima el costo mensual con una tarifa oficial y muestra de dónde sale cada cifra. No fabrica ni controla equipos: registra los medidores que la pyme ya tiene.
+App web para que una pyme chilena sepa cuánto gasta en luz, qué equipo pesa más y qué conviene revisar por ley y seguridad.
 
-✨ Qué hace hoy
+Cada empresa registra sus locales, horarios y equipos. La app estima el costo mensual con una tarifa oficial y muestra de dónde sale cada cifra. No fabrica ni controla equipos.
+
+![Inicio: costo mensual estimado y qué revisar](docs/capturas/inicio.png)
+
+| Consumo fuera de lo habitual | Horas de punta |
+|---|---|
+| ![Lecturas y avisos](docs/capturas/mediciones.png) | ![Horas de punta](docs/capturas/punta.png) |
+
+Las capturas usan un local de ejemplo con consumos simulados.
+
+## Qué hace
 
 - Costo mensual estimado por local y por equipo, con la fuente de la tarifa.
 - Tarifas oficiales BT1, BT2 y BT3 de 23 distribuidoras en 330 comunas, separadas por comuna, distribuidora y tipo de red.
@@ -25,7 +32,74 @@ Cada empresa registra sus locales, horarios y equipos. La app estima el costo me
 - Alertas cuando una medición cae dentro de un rango configurado.
 - Privacidad: autorización al registrarse, descarga de datos propios y eliminación de la cuenta.
 
-⚠️ Límites
+## Instalación
+
+Necesitas Python 3.12, la versión con la que se prueba el proyecto.
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/Bacorsx/EcoEnergy-IC.git
+cd EcoEnergy-IC
+py -3.12 -m venv venv
+.\venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env
+```
+
+Linux o macOS:
+
+```bash
+git clone https://github.com/Bacorsx/EcoEnergy-IC.git
+cd EcoEnergy-IC
+python3.12 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Abre `.env` y completa `SECRET_KEY` siguiendo sus instrucciones. Luego crea la base, que ya incluye las tarifas, e inicia la app. En Windows escribe `.\venv\Scripts\python` en lugar de `python`:
+
+```bash
+python manage.py migrate
+python manage.py runserver
+```
+
+Entra a http://localhost:8000.
+
+## Ejemplo rápido
+
+1. Regístrate con el nombre de tu empresa.
+2. Carga un local con 70 días de consumo simulado: `python manage.py crear_ejemplo TU_USUARIO`
+3. Mira el costo en Inicio y los avisos en Mediciones.
+
+Para usar tus datos, crea un local con los datos de tu boleta y agrega equipos con la potencia o el consumo diario de su ficha.
+
+## Cómo funciona
+
+**Costo.** kWh al mes = kW × porcentaje de uso × horas al mes × cantidad, con un mes de 30 días. Costo = kWh × precio por kWh + cargo fijo + kW contratados × precio de potencia. Si la ficha indica consumo diario, se usa ese dato. Código: [locales/costos.py](locales/costos.py).
+
+**Detección.** Compara cada hora con la misma hora de hasta 20 días anteriores con igual horario, con la mediana y la desviación absoluta mediana. Código: [mediciones/analisis.py](mediciones/analisis.py). Para medirla con fallas insertadas en datos simulados: `python manage.py evaluar_deteccion`
+
+**Punta.** Sistema nacional: 18:00 a 22:00, de abril a septiembre, todos los días para clientes regulados. En 2026 se excluyó septiembre. Aysén y Magallanes tienen otro horario. Se considera presente en punta si el uso medio llega a 50 % de la potencia contratada, o si una hora supera 85 % en cinco días hábiles del mes. La app lo estima con las fichas y, si hay lecturas, con las últimas cuatro semanas. Código: [locales/punta.py](locales/punta.py).
+
+**Tarifas.** Los precios están en [tarifas.csv](locales/datos/tarifas.csv), y su vigencia y enlace oficial en [fuentes.csv](locales/datos/fuentes.csv).
+
+![Tarifas por comuna](docs/capturas/tarifas.png)
+
+### Actualizar las tarifas
+
+Cambia ambos archivos con los valores del nuevo pliego y ejecuta:
+
+```bash
+python manage.py cargar_tarifas --revisar
+python manage.py cargar_tarifas
+```
+
+El primer comando solo comprueba. El segundo guarda la nueva versión, conserva la anterior y pasa los locales a la más reciente.
+
+Los sitios de CGE y Edelmag no permiten la lectura automática: descarga sus pliegos con el navegador. En CGE, el sector termina en A (red aérea), S1 (alta tensión subterránea), S2 (baja tensión subterránea) o S3 (ambas).
+
+## Límites
 
 - El costo es una estimación por ficha y horas de uso. No es una medición ni una boleta.
 - Faltan las tarifas de Mataquito, Coopersol, DESA y Enerblan: no encontramos sus pliegos. En esos casos se copian los precios de la boleta.
@@ -41,93 +115,17 @@ Cada empresa registra sus locales, horarios y equipos. La app estima el costo me
 - El cambio de hora de abril repite una hora: el archivo debe traerla una sola vez, sumada.
 - El campo de rol existe, pero todavía no cambia los permisos.
 
-🛠️ Tecnologías utilizadas
-Backend: Django 5.2.6
+## Pruebas
 
-Base de datos: SQLite (desarrollo), compatible con PostgreSQL/MySQL en producción.
-
-Frontend: Django Templates + CSS/JS estáticos.
-
-Autenticación: modelo de usuario propio, asociado a una empresa.
-
-📋 Requisitos previos
-Python 3.10 o superior
-
-pip
-
-(Opcional) virtualenv
-
-🚀 Instalación y configuración
-Sigue estos pasos para levantar el proyecto en tu entorno local:
-
-bash
-# 1. Clonar el repositorio
-git clone https://github.com/Bacorsx/EcoEnergy-IC.git
-cd EcoEnergy-IC
-
-# 2. Crear y activar un entorno virtual
-python -m venv venv
-source venv/bin/activate      # Linux/macOS
-# venv\Scripts\activate     # Windows
-
-# 3. Instalar dependencias
-pip install -r requirements.txt
-
-# 4. Configurar la clave: copia .env.example como .env y sigue sus instrucciones
-cp .env.example .env          # Linux/macOS
-# copy .env.example .env      # Windows
-
-# 5. Ejecutar migraciones
-python manage.py migrate
-
-# 6. Crear un superusuario
-python manage.py createsuperuser
-
-# 7. Ejecutar las pruebas
+```bash
 python manage.py test
+```
 
-# 8. Iniciar servidor de desarrollo
-python manage.py runserver
-Accede a http://localhost:8000 y comienza a usar el sistema.
+GitHub las ejecuta en cada pull request y en cada cambio de `main`.
 
-🧑‍💻 Uso básico
-1. Regístrate con el nombre de tu empresa.
-2. Crea un local con su horario y los datos de tu boleta.
-3. Agrega equipos con la potencia o el consumo diario de su ficha.
-4. Mira el costo y los consejos en Inicio.
+## Estructura
 
-🧮 Cómo se calcula
-kWh al mes = kW × porcentaje de uso × horas al mes × cantidad (mes de 30 días).
-Costo = kWh × precio por kWh + cargo fijo + kW contratados × precio de potencia.
-Si la ficha indica consumo diario, se usa ese dato. El código está en locales/costos.py.
-
-🗺️ Tarifas por comuna
-Los precios están en locales/datos/tarifas.csv y su vigencia y enlace oficial, en locales/datos/fuentes.csv. Se cargan con python manage.py migrate.
-
-Para actualizar un mes, cambia ambos archivos con los valores del nuevo pliego y ejecuta:
-python manage.py cargar_tarifas --revisar
-python manage.py cargar_tarifas
-
-Los sitios de CGE y Edelmag no permiten la lectura automática: descarga sus pliegos con el navegador.
-En CGE, el sector termina en A (red aérea), S1 (alta tensión subterránea), S2 (baja tensión subterránea) o S3 (ambas).
-
-El primer comando solo comprueba. El segundo guarda la nueva versión, conserva la anterior y pasa los locales a la más reciente.
-
-⏰ Cómo evalúa la punta
-Sistema nacional: 18:00 a 22:00, de abril a septiembre, todos los días para clientes regulados. En 2026 se excluyó septiembre. Aysén y Magallanes tienen otro horario.
-Se considera presente en punta si el uso medio llega a 50 % de la potencia contratada, o si una hora supera 85 % en cinco días hábiles del mes. La app lo estima con las fichas y, si hay lecturas, con las últimas cuatro semanas. El código está en locales/punta.py.
-
-📈 Cómo detecta cambios
-Compara cada hora con la misma hora de hasta 20 días anteriores con igual horario. Usa la mediana y la desviación absoluta mediana. El código está en mediciones/analisis.py.
-
-Para ver un local con consumo simulado:
-python manage.py crear_ejemplo TU_USUARIO
-
-Para medir la detección con fallas insertadas en datos simulados:
-python manage.py evaluar_deteccion
-
-📁 Estructura del proyecto
-text
+```text
 EcoEnergy-IC/
 ├── core/                   # Modelos base (BaseModel, Organization, soft delete)
 ├── dispositivos/           # Lógica de negocio (dispositivos, productos, mediciones, alertas)
@@ -136,48 +134,41 @@ EcoEnergy-IC/
 ├── monitoreo/              # Configuración del proyecto Django (settings, urls, wsgi)
 ├── usuarios/               # Modelo de usuario personalizado y vistas de autenticación
 ├── templates/              # Plantillas HTML globales
+├── docs/                   # Capturas de pantalla
 ├── static/                 # Archivos estáticos (CSS, JS, imágenes)
 ├── manage.py               # Script de gestión de Django
 └── requirements.txt        # Lista de dependencias
-📊 Modelos de datos principales
-Modelo	Descripción
-Organization	Empresa o entidad que agrupa usuarios y dispositivos.
-User	Usuario del sistema, asociado a una organización y con roles.
-Zone	Zona dentro de una organización (ej. planta, oficina).
-Category	Categoría para clasificar productos.
-Device	Dispositivo físico que contiene productos.
-Product	Producto o equipo específico (ej. motor, compresor).
-Measurement	Medición de consumo (valor, unidad, fecha).
-Alert	Definición de alerta con severidad (Grave, Alto, Mediano).
-ProductAlert	Asociación entre un producto y una alerta, con rango de valores.
-ProductAlertEvent	Evento de alerta disparado por una medición concreta.
-Local	Local de una empresa, con comuna, tarifa y potencia contratada.
-Horario	Horas de apertura de un local por día.
-Tarifa	Precios de una distribuidora en una comuna y tipo de red, con vigencia y fuente oficial.
-Importacion	Archivo de lecturas cargado, quién lo subió y si es simulado.
-ConsejoRevisado	Quién revisó un consejo y cuándo.
+```
 
-En pantalla, Product se llama Equipo y Device se llama Medidor.
+<details>
+<summary>Modelos de datos</summary>
 
-Los modelos principales heredan de BaseModel, que añade automáticamente created_at, updated_at y soporte para soft delete (deleted_at y estado).
+| Modelo | Descripción |
+|---|---|
+| Organization | Empresa o entidad que agrupa usuarios y dispositivos. |
+| User | Usuario del sistema, asociado a una organización y con roles. |
+| Zone | Zona dentro de una organización (ej. planta, oficina). |
+| Category | Categoría para clasificar productos. |
+| Device | Dispositivo físico que contiene productos. |
+| Product | Producto o equipo específico (ej. motor, compresor). |
+| Measurement | Medición de consumo (valor, unidad, fecha). |
+| Alert | Definición de alerta con severidad (Grave, Alto, Mediano). |
+| ProductAlert | Asociación entre un producto y una alerta, con rango de valores. |
+| ProductAlertEvent | Evento de alerta disparado por una medición concreta. |
+| Local | Local de una empresa, con comuna, tarifa y potencia contratada. |
+| Horario | Horas de apertura de un local por día. |
+| Tarifa | Precios de una distribuidora en una comuna y tipo de red, con vigencia y fuente oficial. |
+| Importacion | Archivo de lecturas cargado, quién lo subió y si es simulado. |
+| ConsejoRevisado | Quién revisó un consejo y cuándo. |
 
-🤝 Contribución
-Las contribuciones son bienvenidas. Si deseas mejorar el proyecto:
+En pantalla, `Product` se llama Equipo y `Device` se llama Medidor. Los modelos principales heredan de `BaseModel`, que agrega fechas de creación y cambio, y borrado lógico.
 
-Haz un fork del repositorio.
+</details>
 
-Crea una rama con tu nueva funcionalidad (git checkout -b feature/nueva-funcionalidad).
+## Tecnologías
 
-Realiza tus cambios y haz commit (git commit -m 'Agrega nueva funcionalidad').
+Python, Django, SQLite, plantillas de Django, CSS y JavaScript sin librerías.
 
-Sube tus cambios (git push origin feature/nueva-funcionalidad).
+## Licencia
 
-Abre un Pull Request.
-
-📄 Licencia
-Este proyecto está bajo la licencia MIT. Consulta el archivo LICENSE para más detalles.
-
-📧 Contacto
-Para dudas o sugerencias, puedes abrir un issue en el repositorio o contactar al equipo de desarrollo.
-
-¡Gracias por usar EcoEnergy-IC! 🌱
+[MIT](LICENSE)
