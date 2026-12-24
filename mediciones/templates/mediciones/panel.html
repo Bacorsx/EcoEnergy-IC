@@ -2,11 +2,7 @@
 {% load humanize static %}
 {% block title %}Mediciones · {{ local.nombre }} · EcoEnergy{% endblock %}
 {% block content %}
-{% if locales|length > 1 %}
-<nav class="elegir" aria-label="Elegir local">
-  {% for l in locales %}<a href="{% url 'mediciones:panel' l.pk %}" {% if l.pk == local.pk %}aria-current="page"{% endif %}>{{ l.nombre }}</a>{% endfor %}
-</nav>
-{% endif %}
+{% include "locales/_elegir_local.html" with ruta="mediciones:panel" %}
 
 {% if not analisis.puntos %}
 <section class="vacio">
@@ -19,7 +15,7 @@
 {% if analisis.simulado %}<p class="aviso"><strong>Datos simulados.</strong> Este local incluye consumos inventados para mostrar la app. No describen un negocio real.</p>{% endif %}
 
 <section class="respuesta">
-  <p class="muted">{{ local.nombre }} · {{ analisis.desde|date:"j M" }} al {{ analisis.hasta|date:"j M Y, H:i" }}</p>
+  <p class="muted">{{ analisis.desde|date:"j M" }} al {{ analisis.hasta|date:"j M Y, H:i" }}</p>
   {% if analisis.extra_kwh %}
     <h1>{% if analisis.extra_costo is not None %}Cerca de <span class="monto">${{ analisis.extra_costo|floatformat:0|intcomma }}</span> sobre lo habitual{% else %}{{ analisis.extra_kwh|floatformat:0 }} kWh sobre lo habitual{% endif %}</h1>
     <p>{{ analisis.extra_kwh|floatformat:1 }} kWh más que en días parecidos, en cuatro semanas. Puede ser una falla, un olvido o más trabajo. Solo cuenta energía.</p>

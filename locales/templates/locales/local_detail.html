@@ -16,5 +16,5 @@
   <section class="card"><h2>Costo mensual estimado</h2>{% include "locales/_desglose.html" %}</section>
 </div>
 <section class="card"><div class="card-head"><h2>Equipos</h2><a class="btn btn-light" href="{% url 'dispositivos:product_create' %}">Agregar equipo</a></div>{% include "locales/_equipos.html" %}</section>
-<p><a class="btn btn-light" href="{% url 'mediciones:panel' local.pk %}">Ver mediciones</a> <a class="btn btn-light" href="{% url 'locales:consejos' local.pk %}">Ver consejos</a> <a class="btn btn-light" href="{% url 'locales:eliminar' local.pk %}">Eliminar local</a></p>
+<p class="acciones"><a class="btn btn-light" href="{% url 'mediciones:panel' local.pk %}">Ver mediciones</a> <a class="btn btn-light" href="{% url 'locales:punta' local.pk %}">Ver punta</a> <a class="btn btn-light" href="{% url 'locales:consejos' local.pk %}">Qué revisar</a> <a class="btn btn-light" href="{% url 'locales:eliminar' local.pk %}">Eliminar local</a></p>
 {% endblock %}

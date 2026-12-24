@@ -4,20 +4,53 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from core.models import BaseModel, Organization
+from core.models import BaseModel, Organization, SoftDeleteManager
+
+from . import tarifas
 
 SI_NO = [("SI", "Sí"), ("NO", "No"), ("NO_SE", "No lo sé")]
 
 
-class Tarifa(BaseModel):
-    """Precios de una distribuidora. Todos los valores incluyen IVA cuando corresponde."""
+DISTRIBUIDORAS = [
+    ("NO_SE", "No lo sé"), ("ENEL", "Enel"), ("ENEL_COLINA", "Enel Colina"), ("CGE", "CGE"),
+    ("CHILQUINTA", "Chilquinta"), ("EDECSA", "Edecsa"), ("EMELCA", "Emelca"), ("LITORAL", "Litoral"),
+    ("LUZ_LINARES", "Luzlinares"), ("LUZ_PARRAL", "Luzparral"), ("SAESA", "Saesa"), ("FRONTEL", "Frontel"),
+    ("LUZ_OSORNO", "Luz Osorno"), ("EDELAYSEN", "Edelaysén"), ("EDELMAG", "Edelmag"),
+    ("EEPA", "EEPA (Puente Alto)"), ("CEC", "CEC (Curicó)"), ("CODINER", "Codiner"), ("COELCHA", "Coelcha"),
+    ("COOPELAN", "Coopelan"), ("COOPREL", "Cooprel"), ("COPELEC", "Copelec"), ("CRELL", "Crell"),
+    ("SOCOEPA", "Socoepa"), ("OTRA", "Otra"),
+]
 
-    distribuidora = models.CharField(max_length=80)
+
+class TarifaManager(SoftDeleteManager):
+    def vigentes(self):
+        """La última versión de cada tarifa que ya comenzó a regir."""
+        activas = self.filter(estado="ACTIVO", vigente_desde__lte=timezone.now().date())
+        mas_nueva = activas.filter(
+            **{c: OuterRef(c) for c in ("distribuidora", "comuna", "sector", "red", "codigo")},
+            vigente_desde__gt=OuterRef("vigente_desde"),
+        )
+        return activas.exclude(Exists(mas_nueva))
+
+
+class Tarifa(BaseModel):
+    """Precios de una distribuidora en una comuna. Incluyen IVA cuando corresponde."""
+
+    # Cómo llega la electricidad. Cambia el precio de la potencia.
+    REDES = [
+        ("AEREA", "red aérea"), ("AT_SUB", "alta tensión subterránea y baja aérea"),
+        ("BT_SUB", "alta tensión aérea y baja subterránea"), ("SUBTERRANEA", "red subterránea"),
+        ("UNICA", "todas las redes"),
+    ]
+
+    distribuidora = models.CharField(max_length=80, choices=DISTRIBUIDORAS)
+    comuna = models.CharField(max_length=80, blank=True)
+    sector = models.CharField(max_length=120, blank=True)
+    red = models.CharField(max_length=12, choices=REDES, blank=True)
     codigo = models.CharField("código", max_length=20)
-    sector = models.CharField(max_length=120)
     vigente_desde = models.DateField()
 
     cargo_fijo = models.DecimalField("cargo fijo ($/mes)", max_digits=10, decimal_places=3)
@@ -30,20 +63,36 @@ class Tarifa(BaseModel):
     fuente_url = models.URLField("fuente oficial", max_length=500)
     nota = models.TextField(blank=True)
 
+    objects = TarifaManager()
+
     class Meta:
-        ordering = ["distribuidora", "codigo", "-vigente_desde"]
+        ordering = ["comuna", "distribuidora", "codigo", "sector", "red", "-vigente_desde"]
         constraints = [
             models.UniqueConstraint(
-                fields=["distribuidora", "codigo", "sector", "vigente_desde"], name="uq_tarifa_vigencia"
+                fields=["distribuidora", "comuna", "sector", "red", "codigo", "vigente_desde"],
+                name="uq_tarifa_lugar_vigencia",
             )
         ]
 
     def __str__(self):
-        return f"{self.distribuidora} {self.codigo} · {self.sector} · desde {self.vigente_desde:%d-%m-%Y}"
+        return f"{self.get_distribuidora_display()} {self.codigo} · {self.lugar} · desde {self.vigente_desde:%d-%m-%Y}"
+
+    @property
+    def lugar(self):
+        return ", ".join(filter(None, [self.comuna, self.detalle]))
+
+    @property
+    def detalle(self):
+        """Lo que distingue dos tarifas del mismo tipo dentro de una comuna."""
+        return ", ".join(filter(None, [self.get_red_display(), self.sector]))
 
     @property
     def precio_kwh(self):
         return self.energia + self.transporte + self.servicio_publico
+
+    @property
+    def exenta_iva(self):
+        return (self.distribuidora, self.comuna) in tarifas.EXENTAS_IVA
 
     @property
     def puede_estar_desactualizada(self):
@@ -55,10 +104,15 @@ class Local(BaseModel):
     RUBROS = [
         ("MINIMARKET", "Minimarket o almacén"), ("PANADERIA", "Panadería o pastelería"),
         ("TALLER", "Taller"), ("RESTAURANTE", "Restaurante o cafetería"),
-        ("OFICINA", "Oficina o consulta"), ("OTRO", "Otro"),
+        ("SALUD", "Consulta dental o de salud"), ("OFICINA", "Oficina"), ("OTRO", "Otro"),
     ]
     PUNTA = [
         ("PRESENTE", "Presente en punta"), ("PARCIAL", "Parcialmente presente en punta"),
+    ]
+
+    OPCIONES = [
+        ("NO_SE", "No lo sé"), ("BT1", "BT1"), ("BT2", "BT2"), ("BT3", "BT3"), ("BT4.1", "BT4.1"),
+        ("BT4.2", "BT4.2"), ("BT4.3", "BT4.3"), ("BT5", "BT5"), ("OTRA", "Otra"),
     ]
 
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="locales")
@@ -67,12 +121,28 @@ class Local(BaseModel):
     comuna = models.CharField(max_length=80)
     direccion = models.CharField("dirección", max_length=200, blank=True)
 
+    distribuidora = models.CharField(max_length=12, choices=DISTRIBUIDORAS, default="NO_SE")
+    opcion_tarifa = models.CharField("tipo de tarifa", max_length=6, choices=OPCIONES, default="NO_SE")
     tarifa = models.ForeignKey(Tarifa, on_delete=models.PROTECT, related_name="locales", null=True, blank=True)
     kw_contratados = models.DecimalField(
         "potencia contratada (kW)", max_digits=7, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0.1"))],
     )
     punta = models.CharField("clasificación de potencia", max_length=10, choices=PUNTA, default="PRESENTE")
+
+    # Precios copiados de la boleta. Si están, reemplazan a la tarifa oficial cargada.
+    precio_kwh_propio = models.DecimalField(
+        "precio por kWh ($)", max_digits=8, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+    )
+    cargo_fijo_propio = models.DecimalField(
+        "cargo fijo al mes ($)", max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    precio_kw_propio = models.DecimalField(
+        "precio por kW de potencia ($)", max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
 
     trabajadores = models.PositiveIntegerField("personas que trabajan en el local", null=True, blank=True)
     instalacion_declarada = models.CharField(
@@ -98,6 +168,36 @@ class Local(BaseModel):
         # Los equipos no se pierden: quedan sin local.
         self.equipos.update(local=None)
         super().delete(using=using, keep_parents=keep_parents)
+
+    @property
+    def opcion(self):
+        if self.opcion_tarifa == "NO_SE" and self.tarifa:
+            return self.tarifa.codigo
+        return self.opcion_tarifa
+
+    @property
+    def usa_precios_propios(self):
+        return self.precio_kwh_propio is not None
+
+    @property
+    def precio_kwh(self):
+        if self.usa_precios_propios:
+            return self.precio_kwh_propio
+        return self.tarifa.precio_kwh if self.tarifa else None
+
+    @property
+    def cargo_fijo(self):
+        if self.usa_precios_propios:
+            return self.cargo_fijo_propio
+        return self.tarifa.cargo_fijo if self.tarifa else None
+
+    @property
+    def precio_kw(self):
+        if self.usa_precios_propios:
+            return self.precio_kw_propio
+        if not self.tarifa:
+            return None
+        return self.tarifa.potencia_presente if self.punta == "PRESENTE" else self.tarifa.potencia_parcial
 
     @property
     def horas_semana(self):

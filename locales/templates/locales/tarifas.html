@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Tarifas por comuna · EcoEnergy{% endblock %}
+{% block content %}
+<h1>Tarifas{% if comuna %} en {{ comuna }}{% else %} por comuna{% endif %}</h1>
+<form class="buscar" method="get">
+  <label for="comuna">Comuna</label>
+  <input id="comuna" name="comuna" list="comunas" value="{{ comuna }}" autocomplete="off" required>
+  <button class="btn btn-dark" type="submit">Ver tarifas</button>
+</form>
+{% include "locales/_comunas.html" %}
+
+{% if empresas|length > 1 %}<p class="aviso">En esta comuna conocemos {{ empresas|length }} distribuidoras. Cuál te atiende depende de tu dirección: el nombre aparece en tu boleta.</p>{% endif %}
+{% for l in locales %}<p>{{ l.nombre }}{% if l.direccion %}, {{ l.direccion }}{% endif %}: {% if l.tarifa %}{{ l.tarifa.get_distribuidora_display }} {{ l.tarifa.codigo }}, {{ l.tarifa.detalle }}.{% else %}sin tarifa elegida.{% endif %} <a href="{% url 'locales:editar' l.pk %}">Cambiar</a></p>{% endfor %}
+
+{% for e in empresas %}
+<section class="card">
+  <h2>{{ e.nombre }}</h2>
+  <div class="tabla-ancha" tabindex="0" role="region" aria-label="Tarifas de {{ e.nombre }}">
+  <table class="table">
+    <thead><tr><th>Tarifa y red</th><th class="num">Por kWh</th><th class="num">Fijo al mes</th><th class="num">Por kW, presente en punta</th><th class="num">Por kW, parcialmente presente</th></tr></thead>
+    <tbody>
+    {% for t in e.tarifas %}<tr><td><strong>{{ t.codigo }}</strong><br><small class="muted">{{ t.detalle|capfirst }}</small></td><td class="num">${{ t.precio_kwh|floatformat:1 }}</td><td class="num">${{ t.cargo_fijo|floatformat:0|intcomma }}</td>{% if t.codigo == "BT1" %}<td class="num" colspan="2">Incluida en el kWh</td>{% else %}<td class="num">${{ t.potencia_presente|floatformat:0|intcomma }}</td><td class="num">${{ t.potencia_parcial|floatformat:0|intcomma }}</td>{% endif %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% with t=e.tarifas.0 %}
+  <p class="muted">{% if t.exenta_iva %}Sin IVA: esta comuna está exenta por ley.{% else %}Con IVA.{% endif %} Vigente desde el {{ t.vigente_desde|date:"d-m-Y" }}. <a href="{{ t.fuente_url }}" target="_blank" rel="noopener">Ver fuente oficial</a>. No incluye el recargo del Fondo de Estabilización. BT1 es una tarifa residencial: confirma en tu boleta cuál tienes.</p>
+  {% if t.puede_estar_desactualizada %}<p class="aviso">Es el último pliego que encontramos y tiene más de dos meses. Compáralo con tu boleta.</p>{% endif %}
+  {% endwith %}
+</section>
+{% empty %}{% if comuna %}<p>No conocemos las distribuidoras de {{ comuna }}. Revisa el nombre o copia los precios de tu boleta al editar tu local.</p>{% endif %}
+{% endfor %}
+{% endblock %}

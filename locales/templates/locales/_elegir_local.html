@@ -1,0 +1,9 @@
+{% comment %}Cambia de local sin salir de la pantalla. Recibe `ruta`, el nombre de la vista.{% endcomment %}
+<div class="contexto">
+{% if locales|length > 1 %}
+  <details class="selector"><summary>{{ local.nombre }}<span class="oculto">, cambiar de local</span></summary>
+    <div>{% for l in locales %}<a href="{% url ruta l.pk %}" {% if l.pk == local.pk %}aria-current="page"{% endif %}>{{ l.nombre }}</a>{% endfor %}</div>
+  </details>
+{% else %}<strong>{{ local.nombre }}</strong>{% endif %}
+  <span class="muted">{{ local.comuna }}{% if local.distribuidora != "NO_SE" %} · {{ local.get_distribuidora_display }}{% endif %}{% if local.opcion != "NO_SE" %} {{ local.opcion }}{% endif %}</span>
+</div>

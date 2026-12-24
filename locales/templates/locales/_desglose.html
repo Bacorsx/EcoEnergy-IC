@@ -1,13 +1,14 @@
 {% load humanize %}
 {% with t=local.tarifa %}
 <table class="table">
-  <tr><td>Energía<br><small class="muted">{{ costo.kwh|floatformat:1 }} kWh{% if t %} × ${{ t.precio_kwh }}{% endif %}</small></td><td class="num">{% if costo.energia is not None %}${{ costo.energia|floatformat:0|intcomma }}{% else %}—{% endif %}</td></tr>
-  <tr><td>Cargo fijo</td><td class="num">{% if costo.fijo is not None %}${{ costo.fijo|floatformat:0|intcomma }}{% else %}—{% endif %}</td></tr>
-  <tr><td>Potencia contratada{% if local.kw_contratados %}<br><small class="muted">{{ local.kw_contratados }} kW, {{ local.get_punta_display|lower }}</small>{% endif %}</td><td class="num">{% if costo.potencia is not None %}${{ costo.potencia|floatformat:0|intcomma }}{% else %}Falta el dato{% endif %}</td></tr>
+  <tr><td>Energía<br><small class="muted">{{ costo.kwh|floatformat:1 }} kWh{% if local.precio_kwh is not None %} × ${{ local.precio_kwh }}{% endif %}</small></td><td class="num">{% if costo.energia is not None %}${{ costo.energia|floatformat:0|intcomma }}{% else %}—{% endif %}</td></tr>
+  <tr><td>Cargo fijo</td><td class="num">{% if costo.fijo is not None %}${{ costo.fijo|floatformat:0|intcomma }}{% else %}Falta el dato{% endif %}</td></tr>
+  <tr><td>Potencia{% if local.kw_contratados %}<br><small class="muted">{{ local.kw_contratados }} kW, {{ local.get_punta_display|lower }}</small>{% endif %}</td><td class="num">{% if costo.potencia is not None %}${{ costo.potencia|floatformat:0|intcomma }}{% else %}Falta el dato{% endif %}</td></tr>
   <tr><th>Total estimado</th><th class="num">{% if costo.total is not None %}${{ costo.total|floatformat:0|intcomma }}{% else %}—{% endif %}</th></tr>
 </table>
-{% if t %}
-<p><small class="muted">Tarifa {{ t.codigo }} de {{ t.distribuidora }}, {{ t.sector }}, vigente desde el {{ t.vigente_desde|date:"d-m-Y" }}. <a href="{{ t.fuente_url }}" target="_blank" rel="noopener">Ver fuente oficial</a>. {{ t.nota }}</small></p>
+{% if local.usa_precios_propios %}<p><small class="muted">Con los precios que copiaste de tu boleta. Actualízalos cuando cambien.</small></p>
+{% elif t %}
+<p><small class="muted">Tarifa {{ t.codigo }} de {{ t.get_distribuidora_display }}, {{ t.lugar }}, vigente desde el {{ t.vigente_desde|date:"d-m-Y" }}. <a href="{{ t.fuente_url }}" target="_blank" rel="noopener">Ver fuente oficial</a>.{% if t.exenta_iva %} Sin IVA: esta comuna está exenta por ley.{% endif %} {{ t.nota }}</small></p>
 {% if t.puede_estar_desactualizada %}<p class="aviso">Esta tarifa tiene más de dos meses y puede haber cambiado. Compárala con tu última boleta.</p>{% endif %}
 {% endif %}
 <p><small class="muted">Se calcula con un mes de 30 días. No descuenta feriados.</small></p>

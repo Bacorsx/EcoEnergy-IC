@@ -21,7 +21,8 @@ def datos_de(user):
         datos["empresa"] = {
             "nombre": org.name,
             "locales": list(Local.objects.filter(organization=org).values(
-                "nombre", "rubro", "comuna", "direccion", "kw_contratados", "trabajadores")),
+                "nombre", "rubro", "comuna", "direccion", "distribuidora", "opcion_tarifa",
+                "kw_contratados", "precio_kwh_propio", "cargo_fijo_propio", "precio_kw_propio", "trabajadores")),
             "equipos": list(Product.objects.filter(organization=org).values(
                 "name", "marca", "model", "serial_number", "potencia_w", "consumo_kwh_dia")),
             "cargas_de_lecturas": list(Importacion.objects.filter(local__organization=org).values(

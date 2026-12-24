@@ -1,0 +1,1 @@
+{% if estado.ahora %}Ahora es hora punta, hasta las {{ estado.regla.hasta }}:00{% elif estado.hoy %}Hoy hay punta, de {{ estado.regla.desde }}:00 a {{ estado.regla.hasta }}:00{% elif estado.temporada %}Hoy no se cuenta la punta{% else %}Hoy no hay horas de punta{% endif %}

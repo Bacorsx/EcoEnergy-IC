@@ -9,44 +9,52 @@
   <a class="btn btn-dark" href="{% url 'locales:crear' %}">Crear mi local</a>
 </section>
 {% else %}
-
 {% if locales|length > 1 %}
-<nav class="elegir" aria-label="Elegir local">
-  {% for l in locales %}<a href="?local={{ l.pk }}" {% if l.pk == local.pk %}aria-current="page"{% endif %}>{{ l.nombre }}</a>{% endfor %}
-</nav>
-{% endif %}
+<div class="contexto">
+  <details class="selector"><summary>{{ local.nombre }}<span class="oculto">, cambiar de local</span></summary>
+    <div>{% for l in locales %}<a href="?local={{ l.pk }}" {% if l.pk == local.pk %}aria-current="page"{% endif %}>{{ l.nombre }}</a>{% endfor %}</div>
+  </details>
+  <span class="muted">{{ local.comuna }}{% if local.distribuidora != "NO_SE" %} · {{ local.get_distribuidora_display }}{% endif %}{% if local.opcion != "NO_SE" %} {{ local.opcion }}{% endif %}</span>
+</div>
+{% else %}{% include "locales/_elegir_local.html" with ruta="locales:detalle" %}{% endif %}
 
 <section class="respuesta">
-  <p class="muted">{{ local.nombre }} · {{ local.comuna }}</p>
   {% if costo.total is None or not costo.equipos %}
     <h1>{% if not costo.equipos %}Agrega tus equipos para ver el costo{% else %}Usas cerca de {{ costo.kwh|floatformat:0 }} kWh al mes{% endif %}</h1>
-    {% if not local.tarifa %}<p>Falta elegir tu tarifa para calcular el costo. <a href="{% url 'locales:editar' local.pk %}">Completar datos de la boleta</a></p>{% endif %}
+    {% if local.precio_kwh is None %}<p>Falta elegir tu tarifa o copiar los precios de tu boleta. <a href="{% url 'locales:editar' local.pk %}">Completar datos de la boleta</a></p>{% endif %}
+    {% if not costo.equipos %}<a class="btn btn-dark" href="{% url 'dispositivos:product_create' %}">Agregar equipo</a>{% endif %}
   {% else %}
     <h1>Gastas cerca de <span class="monto">${{ costo.total|floatformat:0|intcomma }}</span> al mes en luz</h1>
     <p><span class="sello">Estimado</span> Según la ficha y las horas de uso de tus equipos. No es una medición.</p>
+    <div class="partes" aria-hidden="true">{% for p in costo.partes %}<span class="{{ p.clase }}" style="flex-grow:{{ p.porcentaje }}"></span>{% endfor %}</div>
+    <ul class="partes-texto">{% for p in costo.partes %}<li class="{{ p.clase }}">{{ p.nombre }} <strong>${{ p.monto|floatformat:0|intcomma }}</strong> <span class="muted">{% if p.porcentaje %}{{ p.porcentaje }} %{% else %}menos de 1 %{% endif %}</span></li>{% endfor %}</ul>
+    {% if costo.potencia and costo.potencia > costo.energia %}<p>Pagas más por la potencia que por lo que consumes.{% if local.opcion == "BT2" %} Apagar equipos no baja esa parte.{% endif %} <a href="{% url 'locales:punta' local.pk %}">Revisa tu potencia y la punta</a></p>{% endif %}
   {% endif %}
-  {% if costo.total is not None and costo.potencia is None %}<p class="aviso">Falta la potencia contratada, así que el total real es mayor. <a href="{% url 'locales:editar' local.pk %}">Agregarla</a></p>{% endif %}
+  {% if costo.total is not None and costo.potencia is None and local.opcion != "BT1" %}<p class="aviso">Falta la potencia o su precio, así que el total real puede ser mayor. <a href="{% url 'locales:editar' local.pk %}">Completar</a></p>{% endif %}
+  {% if equipos_sin_local %}<p class="aviso">Tienes {{ equipos_sin_local }} equipo{{ equipos_sin_local|pluralize }} sin local, fuera de este cálculo. <a href="{% url 'dispositivos:product_list' %}">Asignar</a></p>{% endif %}
 </section>
 
-{% if equipos_sin_local %}<p class="aviso">Tienes {{ equipos_sin_local }} equipo{{ equipos_sin_local|pluralize }} sin local, fuera de este cálculo. <a href="{% url 'dispositivos:product_list' %}">Asignar</a></p>{% endif %}
-
 <div class="grid halves">
+  <div class="pila">
   <section class="card">
     <div class="card-head"><h2>Qué equipo pesa más</h2><a class="btn btn-light" href="{% url 'dispositivos:product_create' %}">Agregar equipo</a></div>
     {% include "locales/_equipos.html" %}
   </section>
-
-  <section class="card">
-    <h2>De dónde sale el total</h2>
-    {% include "locales/_desglose.html" %}
-  </section>
+  <section class="card"><h2>De dónde sale el total</h2>{% include "locales/_desglose.html" %}</section>
+  </div>
+  <div class="pila">
+    <section class="card">
+      <div class="card-head"><h2>{% include "locales/_estado_punta.html" %}</h2><a href="{% url 'locales:punta' local.pk %}">Ver punta</a></div>
+      {% include "locales/_linea_punta.html" %}
+      {% if estado.comienza %}<p class="muted">Vuelve el {{ estado.comienza|date:"j \d\e F \d\e Y" }}.</p>{% endif %}
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Lo primero que debes revisar</h2><a href="{% url 'locales:consejos' local.pk %}">Ver los {{ total_consejos }}</a></div>
+      <ul class="tareas">{% for c in consejos %}<li><a href="{% url 'locales:consejos' local.pk %}#{{ c.clave }}">{{ c.titulo }}</a><span class="muted">{{ c.nivel }}</span></li>{% empty %}<li class="muted">No hay consejos pendientes con los datos que ingresaste.</li>{% endfor %}</ul>
+    </section>
+  {% if ahorros %}<section class="card"><h2>Para pagar menos</h2>{% for c in ahorros %}<details><summary>{{ c.titulo }}</summary><p>{{ c.porque }} {{ c.accion }}</p><p class="muted">Fuente: {% for texto, url in c.fuentes %}<a href="{{ url }}" target="_blank" rel="noopener">{{ texto }}</a>{% endfor %}</p></details>{% endfor %}</section>{% endif %}
+  </div>
 </div>
 
-<section>
-  <div class="card-head"><h2>Lo primero que conviene revisar</h2><a href="{% url 'locales:consejos' local.pk %}">Ver los {{ total_consejos }} consejos</a></div>
-  <div class="consejos">
-  {% for c in consejos %}{% include "locales/_consejo.html" %}{% empty %}<p class="muted">No hay consejos pendientes con los datos que ingresaste.</p>{% endfor %}
-  </div>
-</section>
 {% endif %}
 {% endblock %}

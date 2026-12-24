@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if local %}Editar local{% else %}Nuevo local{% endif %} · EcoEnergy{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'locales:lista' %}">Volver a mis locales</a>
 <h1>{% if local %}Editar {{ local.nombre }}{% else %}Nuevo local{% endif %}</h1>
-<form method="post" class="ficha">
+<form method="post" class="ficha" id="form-local" data-opciones="{% url 'locales:tarifa_opciones' %}">
   {% csrf_token %}
   {% if form.errors %}<p class="error" role="alert">No se guardó. Revisa los campos marcados.</p>{% endif %}
   {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
@@ -21,4 +22,6 @@
   </fieldset>
   <button class="btn btn-dark" type="submit">Guardar local</button>
 </form>
+{% include "locales/_comunas.html" with comunas=form.comunas %}
+<script src="{% static 'tarifas.js' %}" defer></script>
 {% endblock %}

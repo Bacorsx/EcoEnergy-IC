@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.empresas import limitar_a_empresa
 from dispositivos.models import Measurement
-from locales.views import locales_de
+from locales.views import abrir_local, local_activo, locales_de
 
 from . import analisis, grafico, importador
 from .forms import CargaForm
@@ -25,7 +25,7 @@ def _entero(texto, omision):
 
 @login_required
 def inicio(request):
-    local = locales_de(request.user).first()
+    local = local_activo(request)
     if not local:
         messages.info(request, "Crea un local antes de cargar lecturas.")
         return redirect("locales:lista")
@@ -35,7 +35,7 @@ def inicio(request):
 @login_required
 def panel(request, pk):
     """Qué cambió, cuánto costó y qué tan cerca estuvo la estimación."""
-    local = get_object_or_404(locales_de(request.user), pk=pk)
+    local = abrir_local(request, pk)
     resultado = analisis.analizar(local)
     contexto = {
         "local": local, "locales": locales_de(request.user), "analisis": resultado,

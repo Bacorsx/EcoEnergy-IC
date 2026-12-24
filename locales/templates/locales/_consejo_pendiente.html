@@ -1,0 +1,2 @@
+<div>{% include "locales/_consejo.html" %}
+  <form method="post" action="{% url 'locales:consejo_marcar' local.pk %}">{% csrf_token %}<input type="hidden" name="clave" value="{{ c.clave }}"><button class="btn btn-light" type="submit">Marcar como revisado</button></form></div>

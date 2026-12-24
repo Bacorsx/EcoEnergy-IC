@@ -31,6 +31,18 @@ class CostoLocal:
     potencia: Decimal | None = None
     total: Decimal | None = None
 
+    @property
+    def partes(self):
+        """Porcentaje de cada cargo, para la barra de composición."""
+        if not self.total:
+            return []
+        cargos = [("Potencia", "potencia", self.potencia), ("Energía", "energia", self.energia),
+                  ("Cargo fijo", "fijo", self.fijo)]
+        return [
+            {"nombre": nombre, "clase": clase, "monto": monto, "porcentaje": round(monto / self.total * 100)}
+            for nombre, clase, monto in cargos if monto
+        ]
+
 
 def horas_mes(equipo, local):
     """Horas de funcionamiento en un mes de 30 días."""
@@ -65,7 +77,7 @@ def kwh_mes(equipo, local):
 
 def calcular(local):
     resultado = CostoLocal(local=local)
-    tarifa = local.tarifa
+    precio_kwh = local.precio_kwh
     for equipo in local.equipos.select_related("category", "device"):
         kwh = kwh_mes(equipo, local)
         if kwh is None:
@@ -73,7 +85,7 @@ def calcular(local):
             continue
         resultado.kwh += kwh
         resultado.equipos.append(
-            CostoEquipo(equipo, kwh, kwh * tarifa.precio_kwh if tarifa else None)
+            CostoEquipo(equipo, kwh, kwh * precio_kwh if precio_kwh is not None else None)
         )
 
     resultado.equipos.sort(key=lambda e: e.kwh, reverse=True)
@@ -81,11 +93,11 @@ def calcular(local):
         for e in resultado.equipos:
             e.porcentaje = round(e.kwh / resultado.kwh * 100)
 
-    if tarifa:
-        precio_kw = tarifa.potencia_presente if local.punta == "PRESENTE" else tarifa.potencia_parcial
-        resultado.energia = resultado.kwh * tarifa.precio_kwh
-        resultado.fijo = tarifa.cargo_fijo
-        # Sin los kW contratados el total queda incompleto y la pantalla lo avisa.
-        resultado.potencia = local.kw_contratados * precio_kw if local.kw_contratados else None
-        resultado.total = resultado.energia + resultado.fijo + (resultado.potencia or 0)
+    if precio_kwh is not None:
+        resultado.energia = resultado.kwh * precio_kwh
+        resultado.fijo = local.cargo_fijo
+        # Si falta un dato el total queda incompleto y la pantalla lo avisa.
+        if local.kw_contratados and local.precio_kw is not None:
+            resultado.potencia = local.kw_contratados * local.precio_kw
+        resultado.total = resultado.energia + (resultado.fijo or 0) + (resultado.potencia or 0)
     return resultado

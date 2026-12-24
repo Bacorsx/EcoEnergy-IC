@@ -18,6 +18,7 @@ from django.db.models import Count, Max, Sum
 
 from dispositivos.models import Measurement
 from locales.costos import kwh_mes
+from locales.punta import DIAS_FRECUENTE, LIMITE_HORA, LIMITE_MEDIA
 
 HISTORIA = 20         # días parecidos que forman la referencia
 MINIMO_HISTORIA = 5   # con menos no se opina
@@ -161,6 +162,40 @@ def comparar(local, equipos, desde):
     return filas
 
 
+def demanda_en_horario(local, desde_hora, hasta_hora):
+    """
+    Aplica la regla legal de clasificación a las últimas cuatro semanas medidas.
+
+    Suma los equipos hora por hora y usa solo las horas en que todos tienen lectura.
+    Fuera de temporada es un anticipo: la norma mira las horas de punta.
+    """
+    equipos = local.equipos.count()
+    ultima = _lecturas(local).aggregate(x=Max("measured_at"))["x"]
+    if ultima is None or not equipos or not local.kw_contratados:
+        return None
+    horas = list(
+        _lecturas(local)
+        .filter(measured_at__gt=ultima - timedelta(days=DIAS_ANALISIS),
+                measured_at__hour__gte=desde_hora, measured_at__hour__lt=hasta_hora)
+        .order_by().values("measured_at").annotate(kwh=Sum("value"), n=Count("product", distinct=True))
+        .filter(n=equipos)
+    )
+    esperadas = DIAS_ANALISIS * (hasta_hora - desde_hora)
+    if len(horas) * 100 < esperadas * COBERTURA_MINIMA:
+        return None
+    # En una hora, los kWh consumidos equivalen a los kW medios.
+    media = Decimal(str(sum(h["kwh"] for h in horas) / len(horas)))
+    limite = float(local.kw_contratados * LIMITE_HORA)
+    dias = {h["measured_at"].date() for h in horas
+            if h["kwh"] > limite and h["measured_at"].weekday() < 5}
+    cociente = media / local.kw_contratados
+    return {
+        "media": media, "porcentaje": round(cociente * 100), "dias_altos": len(dias),
+        "resultado": "PRESENTE" if cociente >= LIMITE_MEDIA or len(dias) >= DIAS_FRECUENTE else "PARCIAL",
+        "simulado": _lecturas(local).filter(importacion__simulada=True).exists(), "hasta": ultima,
+    }
+
+
 def analizar(local):
     ultima = _lecturas(local).aggregate(x=Max("measured_at"))["x"]
     if ultima is None:
@@ -177,7 +212,7 @@ def analizar(local):
     ):
         series[producto].append((fecha, valor))
 
-    precio = local.tarifa.precio_kwh if local.tarifa else None
+    precio = local.precio_kwh
     clase_dia = tipo_de_dia(local)
     for equipo in equipos:
         puntos = evaluar(series.get(equipo.pk, []), clase_dia, desde)

@@ -26,9 +26,12 @@ class Command(BaseCommand):
         if Local.objects.filter(organization=user.organization, nombre=NOMBRE).exists():
             raise CommandError(f"Ya existe “{NOMBRE}”. Elimínalo antes de crear otro.")
 
+        tarifa = Tarifa.objects.vigentes().filter(
+            distribuidora="ENEL", comuna="Santiago", codigo="BT2", red="AEREA").first()
         local = Local.objects.create(
+            tarifa=tarifa,
             organization=user.organization, nombre=NOMBRE, rubro="MINIMARKET", comuna="Santiago",
-            tarifa=Tarifa.objects.filter(codigo="BT2").first(), kw_contratados=6, trabajadores=3,
+            distribuidora="ENEL", opcion_tarifa="BT2", kw_contratados=6, trabajadores=3,
         )
         for dia in range(7):
             Horario.objects.create(

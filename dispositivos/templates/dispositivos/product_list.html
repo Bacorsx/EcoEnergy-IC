@@ -4,12 +4,12 @@
 
 {% block content %}
 <div class="card-head">
-  <h2>Listado de Equipos</h2>
+  <h1>Equipos</h1>
   <a class="btn btn-dark" href="{% url 'dispositivos:product_create' %}">Nuevo equipo</a>
 </div>
 
 <form method="get" class="filters">
-  <label for="category">Categoría</label>
+  <div><label for="category">Categoría</label>
   <select name="category" id="category">
     <option value="">Todas</option>
     {% for c in categories %}
@@ -17,9 +17,9 @@
         {{ c.name }}
       </option>
     {% endfor %}
-  </select>
+  </select></div>
 
-  <label for="device">Medidor</label>
+  <div><label for="device">Medidor</label>
   <select name="device" id="device">
     <option value="">Todos</option>
     {% for d in devices %}
@@ -27,10 +27,10 @@
         {{ d.name }} — {{ d.zone.name }}
       </option>
     {% endfor %}
-  </select>
+  </select></div>
 
-  <label for="q">Buscar</label>
-  <input type="text" name="q" id="q" placeholder="Nombre de producto…" value="{{ q|default_if_none:'' }}"/>
+  <div><label for="q">Buscar</label>
+  <input type="text" name="q" id="q" placeholder="Nombre del equipo" value="{{ q|default_if_none:'' }}"/></div>
 
   <button class="btn btn-dark" type="submit">Filtrar</button>
   <a class="btn btn-light" href="{% url 'dispositivos:product_list' %}">Limpiar</a>
@@ -38,56 +38,15 @@
 
 <section class="card">
   {% if is_empty_products %}
-    <p>Sin datos</p>
+    <p>{% if q or cat_selected or device_selected %}Ningún equipo coincide con el filtro.{% else %}Todavía no hay equipos. Agrega el primero para calcular tu gasto.{% endif %}</p>
   {% else %}
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Equipo</th>
-          <th>Medidor</th>
-          <th>Zona</th>
-          <th>Categoría</th>
-          <th>Serie</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in products %}
-          <tr>
-            <td>{{ p.name }}</td>
-
-            <!-- ✅ Dispositivo tolerante a None -->
-            <td>
-              {% if p.device %}
-                {{ p.device.name }}
-              {% else %}
-                —
-              {% endif %}
-            </td>
-
-            <!-- ✅ Zona tolerante a None -->
-            <td>
-              {% if p.device and p.device.zone %}
-                {{ p.device.zone.name }}
-              {% else %}
-                —
-              {% endif %}
-            </td>
-
-            <td>{{ p.category.name }}</td>
-            <td>{{ p.serial_number|default:"—" }}</td>
-            <td>
-              <a class="btn btn-light" href="{% url 'dispositivos:product_detail' p.pk %}">Ver detalle</a>
-              {% if p.device %}
-                <a class="btn btn-light" href="{% url 'dispositivos:device_detail' p.device.pk %}">Ver medidor</a>
-              {% endif %}
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="6">Sin datos</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <ul class="filas">
+      {% for p in products %}
+      <li><a href="{% url 'dispositivos:product_detail' p.pk %}"><strong>{{ p.name }}</strong>
+        <span class="muted">{{ p.category.name }}{% if p.local %} · {{ p.local.nombre }}{% else %} · Sin local{% endif %}{% if p.device %} · {{ p.device.name }}{% endif %}</span></a>
+        <span class="num">{% if p.potencia_w %}{{ p.potencia_w }} W{% if p.cantidad > 1 %} × {{ p.cantidad }}{% endif %}{% else %}Sin potencia{% endif %}</span></li>
+      {% endfor %}
+    </ul>
 
     {% if products.paginator.num_pages > 1 %}
     <div class="pagination">

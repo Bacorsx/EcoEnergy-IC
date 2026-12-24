@@ -1,0 +1,8 @@
+<div class="dia-linea" role="img" aria-label="Horas de punta de {{ estado.regla.desde }}:00 a {{ estado.regla.hasta }}:00.{% if linea.abierto %} Se compara con tu horario de hoy.{% endif %}">
+  <div class="pista">
+    {% for t in linea.abierto %}<span class="abierto" style="left:{{ t.x|stringformat:'.2f' }}%;width:{{ t.ancho|stringformat:'.2f' }}%"></span>{% endfor %}
+    <span class="franja{% if not estado.temporada %} inactiva{% endif %}" style="left:{{ linea.punta.x|stringformat:'.2f' }}%;width:{{ linea.punta.ancho|stringformat:'.2f' }}%"></span>
+  </div>
+  <div class="horas" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+</div>
+<div class="leyenda">{% if linea.abierto %}<span class="l-abierto">Tu local abierto hoy</span>{% endif %}<span class="l-punta{% if not estado.temporada %} inactiva{% endif %}">Punta, {{ estado.regla.desde }}:00 a {{ estado.regla.hasta }}:00{% if not estado.temporada %} (en temporada){% endif %}</span></div>

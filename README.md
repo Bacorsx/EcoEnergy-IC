@@ -13,7 +13,10 @@ Cada empresa registra sus locales, horarios y equipos. La app estima el costo me
 ✨ Qué hace hoy
 
 - Costo mensual estimado por local y por equipo, con la fuente de la tarifa.
-- Consejos de seguridad, ley y tarifa según los datos ingresados, cada uno con su norma o recomendación.
+- Tarifas oficiales BT1, BT2 y BT3 de 23 distribuidoras en 330 comunas, separadas por comuna, distribuidora y tipo de red.
+- Qué revisar sobre electricidad y equipos según el rubro: riesgos, lo que puede pedir la SEC, la Seremi de Salud y la Dirección del Trabajo, con la norma de cada punto.
+- Horas de punta: cuándo son, cuánto abre el local en ellas y si la clasificación de la boleta BT2 parece corresponder.
+- Precios de la propia boleta, para usar la app con cualquier distribuidora.
 - Empresas separadas: nadie puede ver ni modificar datos de otra.
 - Registro de equipos con ficha técnica y de medidores con sus límites.
 - Carga de lecturas por hora desde un CSV, sin duplicar ni guardar archivos a medias.
@@ -25,8 +28,13 @@ Cada empresa registra sus locales, horarios y equipos. La app estima el costo me
 ⚠️ Límites
 
 - El costo es una estimación por ficha y horas de uso. No es una medición ni una boleta.
-- Solo incluye la tarifa BT2 de Enel para Santiago con red aérea, vigente desde diciembre de 2026.
-- Los consejos orientan. No certifican cumplimiento ni reemplazan a profesionales.
+- Faltan las tarifas de Mataquito, Coopersol, DESA y Enerblan: no encontramos sus pliegos. En esos casos se copian los precios de la boleta.
+- Las tarifas rigen desde el 1 de diciembre de 2026, salvo Saesa, Frontel, Luz Osorno y Edelaysén (1 de noviembre) y Copelec (19 de agosto).
+- La dirección no define la distribuidora ni la red: no hay un mapa oficial abierto y vigente. Se confirman con la boleta.
+- No se incluye el recargo del Fondo de Estabilización sobre 350 kWh al mes.
+- En BT4 y BT5 el costo incluye solo uno de los dos cargos de potencia.
+- El calendario de punta está escrito en locales/punta.py. Hay que revisarlo cuando salga un nuevo decreto.
+- Los consejos orientan. No certifican cumplimiento ni reemplazan a profesionales. No cubren gas, patente municipal ni construcción.
 - La detección solo se ha evaluado con datos simulados. Falta probarla con un local real.
 - Un aviso indica un cambio, no confirma una falla.
 - Los rangos de alerta se configuran desde el administrador.
@@ -93,6 +101,22 @@ kWh al mes = kW × porcentaje de uso × horas al mes × cantidad (mes de 30 día
 Costo = kWh × precio por kWh + cargo fijo + kW contratados × precio de potencia.
 Si la ficha indica consumo diario, se usa ese dato. El código está en locales/costos.py.
 
+🗺️ Tarifas por comuna
+Los precios están en locales/datos/tarifas.csv y su vigencia y enlace oficial, en locales/datos/fuentes.csv. Se cargan con python manage.py migrate.
+
+Para actualizar un mes, cambia ambos archivos con los valores del nuevo pliego y ejecuta:
+python manage.py cargar_tarifas --revisar
+python manage.py cargar_tarifas
+
+Los sitios de CGE y Edelmag no permiten la lectura automática: descarga sus pliegos con el navegador.
+En CGE, el sector termina en A (red aérea), S1 (alta tensión subterránea), S2 (baja tensión subterránea) o S3 (ambas).
+
+El primer comando solo comprueba. El segundo guarda la nueva versión, conserva la anterior y pasa los locales a la más reciente.
+
+⏰ Cómo evalúa la punta
+Sistema nacional: 18:00 a 22:00, de abril a septiembre, todos los días para clientes regulados. En 2026 se excluyó septiembre. Aysén y Magallanes tienen otro horario.
+Se considera presente en punta si el uso medio llega a 50 % de la potencia contratada, o si una hora supera 85 % en cinco días hábiles del mes. La app lo estima con las fichas y, si hay lecturas, con las últimas cuatro semanas. El código está en locales/punta.py.
+
 📈 Cómo detecta cambios
 Compara cada hora con la misma hora de hasta 20 días anteriores con igual horario. Usa la mediana y la desviación absoluta mediana. El código está en mediciones/analisis.py.
 
@@ -107,7 +131,7 @@ text
 EcoEnergy-IC/
 ├── core/                   # Modelos base (BaseModel, Organization, soft delete)
 ├── dispositivos/           # Lógica de negocio (dispositivos, productos, mediciones, alertas)
-├── locales/                # Locales, horarios, tarifas, costo estimado y consejos
+├── locales/                # Locales, horarios, tarifas, costo estimado, punta y consejos
 ├── mediciones/             # Carga de lecturas, línea base y consumos fuera de lo habitual
 ├── monitoreo/              # Configuración del proyecto Django (settings, urls, wsgi)
 ├── usuarios/               # Modelo de usuario personalizado y vistas de autenticación
@@ -129,7 +153,7 @@ ProductAlert	Asociación entre un producto y una alerta, con rango de valores.
 ProductAlertEvent	Evento de alerta disparado por una medición concreta.
 Local	Local de una empresa, con comuna, tarifa y potencia contratada.
 Horario	Horas de apertura de un local por día.
-Tarifa	Precios de una distribuidora, con vigencia y fuente oficial.
+Tarifa	Precios de una distribuidora en una comuna y tipo de red, con vigencia y fuente oficial.
 Importacion	Archivo de lecturas cargado, quién lo subió y si es simulado.
 ConsejoRevisado	Quién revisó un consejo y cuándo.
 

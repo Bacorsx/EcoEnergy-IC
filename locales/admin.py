@@ -5,8 +5,9 @@ from .models import Horario, Local, Tarifa
 
 @admin.register(Tarifa)
 class TarifaAdmin(admin.ModelAdmin):
-    list_display = ("distribuidora", "codigo", "sector", "vigente_desde", "precio_kwh", "estado")
-    list_filter = ("distribuidora", "codigo")
+    list_display = ("distribuidora", "comuna", "codigo", "red", "sector", "vigente_desde", "precio_kwh", "estado")
+    list_filter = ("distribuidora", "codigo", "red", "vigente_desde")
+    search_fields = ("comuna",)
 
 
 class HorarioInline(admin.TabularInline):

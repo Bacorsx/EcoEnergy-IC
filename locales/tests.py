@@ -14,7 +14,8 @@ class LocalTestCase(DosEmpresasTestCase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.tarifa = Tarifa.objects.get(distribuidora="Enel", codigo="BT2")
+        cls.tarifa = Tarifa.objects.get(
+            distribuidora="ENEL", comuna="Santiago", codigo="BT2", red="AEREA")
         for nombre, datos in (("Alfa", cls.a), ("Beta", cls.b)):
             datos["local"] = Local.objects.create(
                 organization=datos["org"], nombre=f"Local {nombre}", rubro="MINIMARKET",
@@ -88,13 +89,66 @@ class ConsejosTest(LocalTestCase):
         Local.objects.filter(pk=self.b["local"].pk).update(instalacion_declarada="SI")
         self.assertNotIn("te1", self.claves())
 
+    def cambiar(self, **datos):
+        Local.objects.filter(pk=self.b["local"].pk).update(**datos)
+
+    def pendientes(self):
+        return consejos.para_local(Local.objects.get(pk=self.b["local"].pk))[0]
+
+    def test_cada_rubro_recibe_sus_propias_reglas(self):
+        generales = {"te1", "diferencial", "rotulos", "matriz", "extintores", "mantencion"}
+        casos = {
+            "MINIMARKET": {"frio", "congelados", "autorizacion"},
+            "PANADERIA": {"frio", "extraccion", "lamparas", "autorizacion"},
+            "RESTAURANTE": {"frio", "extraccion", "lamparas", "autorizacion", "emergencia"},
+            "SALUD": {"rayos-x", "autoclave", "tierra-sillon", "emergencia"},
+            "TALLER": {"humos"}, "OFICINA": set(), "OTRO": set(),
+        }
+        self.assertEqual(set(casos), {clave for clave, _ in Local.RUBROS})
+        for rubro, propias in casos.items():
+            with self.subTest(rubro):
+                self.cambiar(rubro=rubro)
+                self.assertEqual(self.claves(), generales | propias)
+
     def test_obligaciones_segun_cantidad_de_trabajadores(self):
-        casos = [(None, set()), (0, set()), (1, {"matriz"}), (9, {"matriz"}), (10, {"matriz", "delegado"}),
-                 (25, {"matriz", "delegado"}), (26, {"matriz", "comite"})]
-        for personas, esperado in casos:
+        laborales = {"matriz", "extintores", "mantencion", "maquinas"}
+        self.equipo(partes_moviles=True)
+        self.cambiar(trabajadores=0)
+        self.assertFalse(laborales & self.claves())
+        for personas, norma in ((None, "artículo 64"), (25, "artículo 64"), (26, "artículo 7")):
             with self.subTest(personas=personas):
-                Local.objects.filter(pk=self.b["local"].pk).update(trabajadores=personas)
-                self.assertEqual(self.claves() & {"matriz", "delegado", "comite"}, esperado)
+                self.cambiar(trabajadores=personas)
+                self.assertLessEqual(laborales, self.claves())
+                matriz = next(c for c in self.pendientes() if c.clave == "matriz")
+                self.assertTrue(matriz.fuentes[0][0].endswith(norma))
+
+    def test_los_motores_chicos_no_piden_guardamotor(self):
+        e = self.equipo(name="Amasadora", tiene_motor=True, potencia_w=260)
+        self.assertNotIn("guardamotor", self.claves())
+        for potencia in (None, 1500):  # sin el dato se pregunta igual
+            Product.objects.filter(pk=e.pk).update(potencia_w=potencia)
+            guardamotor = next(c for c in self.pendientes() if c.clave == "guardamotor")
+            self.assertIn("Amasadora", guardamotor.porque)
+
+    def test_los_pliegos_de_la_sec_avisan_que_dependen_de_la_fecha(self):
+        for rubro, _ in Local.RUBROS:
+            self.cambiar(rubro=rubro)
+            for c in self.pendientes():
+                usa_pliego = any("RIC" in texto for texto, _ in c.fuentes)
+                self.assertEqual(usa_pliego, c.nivel == consejos.DEPENDE, c.clave)
+            sec = next(g for g in consejos.agrupar(self.pendientes()) if g["titulo"].startswith("SEC"))
+            self.assertIn("2021", sec["nota"])
+
+    def test_primero_los_riesgos_y_luego_lo_del_rubro(self):
+        self.equipo(usa_alargador=True)
+        lista = self.pendientes()
+        self.assertEqual(lista[0].grupo, consejos.RIESGO)
+        self.assertTrue(lista[1].del_rubro)
+        self.cambiar(rubro="RESTAURANTE")
+        self.assertEqual(self.pendientes()[1].clave, "emergencia")
+        lista = self.pendientes()
+        self.assertEqual(consejos.agrupar(lista)[0]["titulo"], "Riesgos en tus equipos")
+        self.assertEqual(sum(len(g["principales"]) + len(g["otros"]) for g in consejos.agrupar(lista)), len(lista))
 
     def test_alargador_y_sello(self):
         e = self.equipo(usa_alargador=True, sello_sec="NO_SE")
@@ -114,21 +168,25 @@ class ConsejosTest(LocalTestCase):
         self.assertFalse({f"capacidad-{e.pk}", f"motor-{e.pk}"} & self.claves())
 
     def test_potencia_contratada(self):
-        e = self.equipo(potencia_w=6000)
-        self.assertIn("potencia-alta", self.claves())
-        Product.objects.filter(pk=e.pk).update(potencia_w=1000)
-        self.assertIn("potencia-baja", self.claves())
-        self.equipo(name="Sin potencia")  # con datos incompletos no se sugiere bajar
-        self.assertNotIn("potencia-baja", self.claves())
+        def ahorros():
+            return {c.clave for c in consejos.para_pagar_menos(Local.objects.get(pk=self.b["local"].pk))}
 
-    def test_todos_los_consejos_tienen_fuente(self):
-        Local.objects.filter(pk=self.b["local"].pk).update(trabajadores=12)
-        self.equipo(potencia_w=6000, usa_alargador=True, partes_moviles=True)
-        pendientes, _ = consejos.para_local(Local.objects.get(pk=self.b["local"].pk))
-        self.assertGreaterEqual(len(pendientes), 8)
-        for c in pendientes:
-            self.assertTrue(c.url.startswith("https://"), c.clave)
-        self.assertEqual(pendientes[0].tipo, "SEGURIDAD")
+        e = self.equipo(potencia_w=6000)
+        self.assertIn("potencia-alta", ahorros())
+        self.assertNotIn("potencia-alta", self.claves())  # no se mezcla con las obligaciones
+        Product.objects.filter(pk=e.pk).update(potencia_w=1000)
+        self.assertIn("potencia-baja", ahorros())
+        self.equipo(name="Sin potencia")  # con datos incompletos no se sugiere bajar
+        self.assertNotIn("potencia-baja", ahorros())
+
+    def test_todos_los_consejos_tienen_fuente_y_clave_unica(self):
+        self.equipo(potencia_w=6000, usa_alargador=True, partes_moviles=True, tiene_motor=True)
+        for rubro, _ in Local.RUBROS:
+            self.cambiar(rubro=rubro)
+            lista = self.pendientes()
+            self.assertEqual(len({c.clave for c in lista}), len(lista))
+            for c in lista:
+                self.assertTrue(c.fuentes and all(url.startswith("https://") for _, url in c.fuentes), c.clave)
 
     def test_marcar_como_revisado_y_volver(self):
         url = reverse("locales:consejo_marcar", args=[self.b["local"].pk])
@@ -141,6 +199,7 @@ class ConsejosTest(LocalTestCase):
 class PantallasLocalesTest(LocalTestCase):
     def formulario(self, **cambios):
         datos = {"nombre": "Taller", "rubro": "TALLER", "comuna": "Ñuñoa", "punta": "PRESENTE",
+                 "distribuidora": "NO_SE", "opcion_tarifa": "NO_SE",
                  "instalacion_declarada": "NO_SE", "abre_0": "09:00", "cierra_0": "19:00"}
         return {**datos, **cambios}
 
