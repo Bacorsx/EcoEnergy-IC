@@ -1,0 +1,5 @@
+metodo,error_mediano_pct,avisos_en_datos_reales_pct,nota_x0.5_pct,nota_x0.5_igualado_pct,nota_x0.7_pct,nota_x0.7_igualado_pct,nota_x1.3_pct,nota_x1.3_igualado_pct,nota_x1.5_pct,nota_x1.5_igualado_pct,nota_x2_pct,nota_x2_igualado_pct
+App: mediana y MAD,9.8,3.9,66.0,74.4,32.5,40.8,35.1,42.4,63.7,69.3,91.3,93.4
+Promedio ± 3 desviaciones,10.1,2.6,65.6,80.9,30.2,48.1,33.0,45.6,59.0,69.7,88.1,91.9
+Mismo mes del año anterior ± 25 %,8.8,15.8,97.9,62.8,75.3,8.1,62.5,16.3,87.6,50.5,97.3,93.0
+Mes anterior ± 25 %,8.1,11.3,98.0,91.0,74.1,13.8,63.7,26.9,91.1,72.1,98.5,97.3

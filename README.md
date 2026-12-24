@@ -99,6 +99,10 @@ El primer comando solo comprueba. El segundo guarda la nueva versión, conserva 
 
 Los sitios de CGE y Edelmag no permiten la lectura automática: descarga sus pliegos con el navegador. En CGE, el sector termina en A (red aérea), S1 (alta tensión subterránea), S2 (baja tensión subterránea) o S3 (ambas).
 
+## Análisis con datos de Chile
+
+[analisis/](analisis/README.md) estudia 490.758 registros de facturación eléctrica de la Comisión Nacional de Energía (2015 a 2024, 330 comunas) con SQL y Python. Entre otros resultados, el 86 % de los clientes BT2 paga como "presente en punta", la clasificación más cara.
+
 ## Límites
 
 - El costo es una estimación por ficha y horas de uso. No es una medición ni una boleta.
@@ -109,7 +113,7 @@ Los sitios de CGE y Edelmag no permiten la lectura automática: descarga sus pli
 - En BT4 y BT5 el costo incluye solo uno de los dos cargos de potencia.
 - El calendario de punta está escrito en locales/punta.py. Hay que revisarlo cuando salga un nuevo decreto.
 - Los consejos orientan. No certifican cumplimiento ni reemplazan a profesionales. No cubren gas, patente municipal ni construcción.
-- La detección solo se ha evaluado con datos simulados. Falta probarla con un local real.
+- La detección por hora solo se ha evaluado con datos simulados. Con consumos mensuales reales de Chile da pocos avisos, pero no supera claramente a métodos más simples: ver el [análisis](analisis/README.md). Falta probarla con un local real.
 - Un aviso indica un cambio, no confirma una falla.
 - Los rangos de alerta se configuran desde el administrador.
 - El cambio de hora de abril repite una hora: el archivo debe traerla una sola vez, sumada.
@@ -127,6 +131,7 @@ GitHub las ejecuta en cada pull request y en cada cambio de `main`.
 
 ```text
 EcoEnergy-IC/
+├── analisis/               # Análisis de consumos reales de Chile (CNE), con SQL
 ├── core/                   # Modelos base (BaseModel, Organization, soft delete)
 ├── dispositivos/           # Lógica de negocio (dispositivos, productos, mediciones, alertas)
 ├── locales/                # Locales, horarios, tarifas, costo estimado, punta y consejos
