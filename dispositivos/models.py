@@ -193,10 +193,23 @@ class Measurement(BaseModel):
     unit = models.CharField(max_length=20)
     measured_at = models.DateTimeField()
     product = models.ForeignKey("Product", on_delete=models.CASCADE, related_name="measurements")
+    # Las lecturas importadas son kWh de una hora que empieza en measured_at.
+    # Vacío: medición suelta creada desde el administrador.
+    importacion = models.ForeignKey(
+        "mediciones.Importacion", on_delete=models.CASCADE, related_name="mediciones",
+        null=True, blank=True, editable=False
+    )
 
     class Meta:
         db_table = "measurement"
         ordering = ["-measured_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "measured_at"],
+                condition=Q(importacion__isnull=False, deleted_at__isnull=True),
+                name="uq_lectura_equipo_hora",
+            )
+        ]
         indexes = [models.Index(fields=["product"]), models.Index(fields=["-measured_at"])]
     def __str__(self):
         return f"{self.product.name} — {self.value} {self.unit} @ {self.measured_at:%Y-%m-%d %H:%M}"

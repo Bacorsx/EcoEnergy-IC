@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'dispositivos.apps.DispositivosConfig',
     'usuarios',
     'locales',
+    'mediciones',
 
 ]
 

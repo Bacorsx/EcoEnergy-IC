@@ -23,5 +23,6 @@ urlpatterns = [
     path("usuarios/", include("usuarios.urls")),
     path("dispositivos/", include("dispositivos.urls")),
     path("locales/", include("locales.urls")),
+    path("mediciones/", include("mediciones.urls")),
     path("", locales_views.inicio, name="dashboard"), # Página principal requiere login
 ]

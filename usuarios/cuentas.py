@@ -3,6 +3,7 @@ from django.db import transaction
 
 from dispositivos.models import Device, Product, Zone
 from locales.models import Local
+from mediciones.models import Importacion
 
 
 def datos_de(user):
@@ -23,6 +24,8 @@ def datos_de(user):
                 "nombre", "rubro", "comuna", "direccion", "kw_contratados", "trabajadores")),
             "equipos": list(Product.objects.filter(organization=org).values(
                 "name", "marca", "model", "serial_number", "potencia_w", "consumo_kwh_dia")),
+            "cargas_de_lecturas": list(Importacion.objects.filter(local__organization=org).values(
+                "archivo", "fecha", "usuario__username", "nuevas", "simulada")),
         }
     return datos
 

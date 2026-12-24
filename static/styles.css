@@ -211,6 +211,32 @@ main .grid{margin-bottom:16px}
 .texto h2{margin-top:24px}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #257de0;outline-offset:2px}
 
+/* ========== MEDICIONES ========== */
+.eventos{list-style:none;margin:0;padding:0}
+.eventos li{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.eventos li:last-child{border-bottom:0}
+.eventos strong{font-variant-numeric:tabular-nums}
+.eventos p{flex-basis:100%;margin:0}
+.semanas{display:flex;gap:8px;flex-wrap:wrap}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:6px}
+.leyenda span::before{content:"";display:inline-block;width:18px;margin-right:6px;vertical-align:middle}
+.leyenda .l-real::before{border-top:2px solid #257de0}
+.leyenda .l-base::before{border-top:2px dashed #5b6370}
+.leyenda .l-tramo::before{height:12px;background:#ffd9ad}
+.lienzo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;margin-bottom:12px}
+.eje{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trazo{position:relative;height:220px;touch-action:pan-y}
+.trazo:focus-visible{outline:3px solid #257de0;outline-offset:2px}
+.trazo svg{width:100%;height:100%;display:block}
+.trazo path{fill:none;vector-effect:non-scaling-stroke}
+.g-regla{stroke:#e5e7eb;stroke-width:1}
+.g-real{stroke:#257de0;stroke-width:2;stroke-linejoin:round}
+.g-base{stroke:#5b6370;stroke-width:1.5;stroke-dasharray:4 3}
+.g-tramo{fill:#ffd9ad}
+.guia{position:absolute;top:0;bottom:0;width:1px;background:#111;pointer-events:none}
+.dias{grid-column:2;display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;color:var(--muted)}
+.ejemplo{background:#f0f1f3;border-radius:8px;padding:12px;overflow-x:auto}
+
 /* ========== CELULAR ========== */
 @media (max-width: 760px) {
   .topbar { position: static; flex-wrap: wrap; gap: 10px; }
@@ -221,5 +247,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   main > .table { display: block; }
   .btn { min-height: 44px; }
   .respuesta h1 { font-size: 27px; }
+  .dias span { width: min-content; }
   .filters { flex-direction: column; align-items: stretch; }
 }

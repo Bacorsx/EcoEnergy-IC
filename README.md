@@ -16,6 +16,9 @@ Cada empresa registra sus locales, horarios y equipos. La app estima el costo me
 - Consejos de seguridad, ley y tarifa según los datos ingresados, cada uno con su norma o recomendación.
 - Empresas separadas: nadie puede ver ni modificar datos de otra.
 - Registro de equipos con ficha técnica y de medidores con sus límites.
+- Carga de lecturas por hora desde un CSV, sin duplicar ni guardar archivos a medias.
+- Aviso de consumos fuera de lo habitual, con su costo en energía.
+- Comparación entre lo estimado y lo medido.
 - Alertas cuando una medición cae dentro de un rango configurado.
 - Privacidad: autorización al registrarse, descarga de datos propios y eliminación de la cuenta.
 
@@ -24,7 +27,10 @@ Cada empresa registra sus locales, horarios y equipos. La app estima el costo me
 - El costo es una estimación por ficha y horas de uso. No es una medición ni una boleta.
 - Solo incluye la tarifa BT2 de Enel para Santiago con red aérea, vigente desde diciembre de 2026.
 - Los consejos orientan. No certifican cumplimiento ni reemplazan a profesionales.
-- Las mediciones y sus rangos se cargan desde el administrador. Falta la carga por archivo.
+- La detección solo se ha evaluado con datos simulados. Falta probarla con un local real.
+- Un aviso indica un cambio, no confirma una falla.
+- Los rangos de alerta se configuran desde el administrador.
+- El cambio de hora de abril repite una hora: el archivo debe traerla una sola vez, sumada.
 - El campo de rol existe, pero todavía no cambia los permisos.
 
 🛠️ Tecnologías utilizadas
@@ -87,12 +93,22 @@ kWh al mes = kW × porcentaje de uso × horas al mes × cantidad (mes de 30 día
 Costo = kWh × precio por kWh + cargo fijo + kW contratados × precio de potencia.
 Si la ficha indica consumo diario, se usa ese dato. El código está en locales/costos.py.
 
+📈 Cómo detecta cambios
+Compara cada hora con la misma hora de hasta 20 días anteriores con igual horario. Usa la mediana y la desviación absoluta mediana. El código está en mediciones/analisis.py.
+
+Para ver un local con consumo simulado:
+python manage.py crear_ejemplo TU_USUARIO
+
+Para medir la detección con fallas insertadas en datos simulados:
+python manage.py evaluar_deteccion
+
 📁 Estructura del proyecto
 text
 EcoEnergy-IC/
 ├── core/                   # Modelos base (BaseModel, Organization, soft delete)
 ├── dispositivos/           # Lógica de negocio (dispositivos, productos, mediciones, alertas)
 ├── locales/                # Locales, horarios, tarifas, costo estimado y consejos
+├── mediciones/             # Carga de lecturas, línea base y consumos fuera de lo habitual
 ├── monitoreo/              # Configuración del proyecto Django (settings, urls, wsgi)
 ├── usuarios/               # Modelo de usuario personalizado y vistas de autenticación
 ├── templates/              # Plantillas HTML globales
@@ -114,6 +130,7 @@ ProductAlertEvent	Evento de alerta disparado por una medición concreta.
 Local	Local de una empresa, con comuna, tarifa y potencia contratada.
 Horario	Horas de apertura de un local por día.
 Tarifa	Precios de una distribuidora, con vigencia y fuente oficial.
+Importacion	Archivo de lecturas cargado, quién lo subió y si es simulado.
 ConsejoRevisado	Quién revisó un consejo y cuándo.
 
 En pantalla, Product se llama Equipo y Device se llama Medidor.
