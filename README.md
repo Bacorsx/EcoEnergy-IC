@@ -20,6 +20,7 @@ Las capturas usan un local de ejemplo con consumos simulados.
 ## Qué hace
 
 - Costo mensual estimado por local y por equipo, con la fuente de la tarifa.
+- Comparación del consumo de cada local con el promedio real de su comuna y su tarifa, con datos de la CNE.
 - Tarifas oficiales BT1, BT2 y BT3 de 23 distribuidoras en 330 comunas, separadas por comuna, distribuidora y tipo de red.
 - Qué revisar sobre electricidad y equipos según el rubro: riesgos, lo que puede pedir la SEC, la Seremi de Salud y la Dirección del Trabajo, con la norma de cada punto.
 - Horas de punta: cuándo son, cuánto abre el local en ellas y si la clasificación de la boleta BT2 parece corresponder.

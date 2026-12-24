@@ -10,7 +10,7 @@ from dispositivos.models import Product
 
 from mediciones.analisis import demanda_en_horario
 
-from . import consejos, costos, punta, tarifas
+from . import comparacion, consejos, costos, punta, tarifas
 from .forms import LocalForm
 from .models import ConsejoRevisado, Local, Tarifa
 
@@ -78,11 +78,15 @@ def inicio(request):
 
     abrir_local(request, local.pk)
     pendientes, _ = consejos.para_local(local)
+    costo = costos.calcular(local)
     return render(request, "locales/inicio.html", {
         **_punta(local),
         "locales": locales,
         "local": local,
-        "costo": costos.calcular(local),
+        "costo": costo,
+        "comparacion": comparacion.comparar(local, costo.kwh),
+        "anio_comparacion": comparacion.ANIO,
+        "fuente_comparacion": comparacion.FUENTE,
         "consejos": pendientes[:4],
         "total_consejos": len(pendientes),
         "ahorros": consejos.para_pagar_menos(local),

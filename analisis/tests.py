@@ -7,7 +7,7 @@ from django.test import SimpleTestCase
 from analisis import analizar
 
 
-class AnalisisTest(SimpleTestCase):
+class ConDatos(SimpleTestCase):
     def cargar(self, *filas, columnas=analizar.COLUMNAS):
         carpeta = tempfile.TemporaryDirectory()
         self.addCleanup(carpeta.cleanup)
@@ -18,6 +18,8 @@ class AnalisisTest(SimpleTestCase):
         self.addCleanup(base.close)
         return base
 
+
+class AnalisisTest(ConDatos):
     def test_suma_repetidas_y_descarta_filas_imposibles(self):
         lugar = [2024, 1, "R", "Talca", "No Residencial"]
         base = self.cargar(
@@ -53,3 +55,16 @@ class AnalisisTest(SimpleTestCase):
         estable = [([100.0, 101, 99, 100, 102, 98] * 2, 100.0)] * 20
         app = analizar.evaluar(estable)[0]
         self.assertEqual((app["avisos_en_datos_reales_pct"], app["nota_x1.5_pct"]), (0, 100))
+
+
+class ReferenciaComunalTest(ConDatos):
+    def test_usa_la_region_si_la_comuna_tiene_pocos_clientes(self):
+        filas = []
+        for mes in range(1, 13):
+            for region, comuna, clientes, kwh in (("R", "Grande", 30, 3000), ("R", "Chica", 10, 5000),
+                                                  ("S", "Sola", 5, 500)):
+                filas.append([2024, mes, region, comuna, "No Residencial", "BT2PP", clientes, kwh, 0, kwh])
+        base = self.cargar(*filas)
+        referencias = [tuple(f) for f in base.execute(analizar.consultas()["consumo_comunal"])]
+        # Región R: (3.000 + 5.000) / (30 + 10) = 200. La región S no llega a 20 clientes.
+        self.assertEqual(referencias, [("Chica", "BT2PP", "REGION", 40, 200), ("Grande", "BT2PP", "COMUNA", 30, 100)])

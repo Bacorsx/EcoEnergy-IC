@@ -51,6 +51,7 @@ El caso de Santiago muestra una debilidad: tras varios saltos, el rango habitual
 
 ## Qué cambia para la app
 
+- La pantalla de inicio compara cada local con el promedio de su comuna y su tarifa. Si hay menos de 20 clientes, usa la región. Los datos están en [consumo_comunal.csv](../locales/datos/consumo_comunal.csv) y los genera este mismo análisis.
 - Se mantiene la revisión de punta como función principal: afecta a la mayoría de los clientes BT2.
 - No se afirma que la detección sea superior a métodos simples.
 - Queda por probar una regla que combine la mediana con el último período.

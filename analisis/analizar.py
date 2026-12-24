@@ -30,6 +30,8 @@ from mediciones.analisis import referencia  # noqa: E402
 COLUMNAS = ["anio", "mes", "region", "comuna", "tipo_clientes", "tarifa", "clientes_facturados",
             "e1_kwh", "e2_kwh", "energia_kwh"]
 CAMBIOS = [0.5, 0.7, 1.3, 1.5, 2]
+# La CNE escribe estas comunas de otra forma.
+NOMBRES = {"Aisén": "Aysén", "Calera": "La Calera", "Coihaique": "Coyhaique", "Paiguano": "Paihuano"}
 VENTANA = 12           # meses anteriores que forman la referencia
 AVISOS_IGUALADOS = 5   # % de avisos con que se comparan los métodos
 
@@ -61,8 +63,8 @@ def consultas():
     return dict(zip(partes[::2], partes[1::2]))
 
 
-def guardar(nombre, filas):
-    with open(AQUI / "resultados" / f"{nombre}.csv", "w", encoding="utf-8", newline="") as archivo:
+def guardar(nombre, filas, carpeta=AQUI / "resultados"):
+    with open(carpeta / f"{nombre}.csv", "w", encoding="utf-8", newline="") as archivo:
         escritor = csv.DictWriter(archivo, filas[0].keys(), lineterminator="\n")
         escritor.writeheader()
         escritor.writerows(filas)
@@ -203,6 +205,11 @@ def main(ruta):
         raise SystemExit(f"Falta {ruta}. En analisis/README.md se explica cómo descargarlo.")
     base = cargar(ruta)
     resultados = {n: [dict(f) for f in base.execute(sql)] for n, sql in consultas().items()}
+
+    referencia_app = [{**f, "comuna": NOMBRES.get(f["comuna"], f["comuna"])}
+                      for f in resultados.pop("consumo_comunal")]
+    guardar("consumo_comunal", referencia_app, TARIFAS)
+    print(f"Referencia de la app: {len(referencia_app)} filas en locales/datos/consumo_comunal.csv")
 
     series = defaultdict(dict)
     for f in resultados.pop("series"):
