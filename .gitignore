@@ -17,3 +17,6 @@ db.sqlite3
 # Archivos de sistema
 .DS_Store
 Thumbs.db
+
+# Datos originales del análisis: se descargan desde la CNE
+analisis/datos/
