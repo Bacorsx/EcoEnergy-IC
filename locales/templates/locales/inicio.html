@@ -40,6 +40,7 @@
     <div class="card-head"><h2>Qué equipo pesa más</h2><a class="btn btn-light" href="{% url 'dispositivos:product_create' %}">Agregar equipo</a></div>
     {% include "locales/_equipos.html" %}
   </section>
+  {% if costo.kwh %}{% include "locales/_comparacion.html" %}{% endif %}
   <section class="card"><h2>De dónde sale el total</h2>{% include "locales/_desglose.html" %}</section>
   </div>
   <div class="pila">

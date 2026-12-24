@@ -59,3 +59,27 @@ FROM consumo
 WHERE tipo = 'No Residencial' AND tarifa IN ('BT2PP', 'BT2PPP', 'BT3PP', 'BT3PPP')
   AND clientes >= 20 AND kwh > 0
 ORDER BY comuna, tarifa, anio, mes;
+
+-- nombre: consumo_comunal
+-- Referencia que usa la app. Si la comuna no llega a 20 clientes en promedio, se usa su región.
+-- Si la región tampoco llega, la fila no aparece.
+WITH base AS (
+    SELECT * FROM consumo
+    WHERE anio = 2024 AND tipo = 'No Residencial'
+      AND tarifa IN ('BT2PP', 'BT2PPP', 'BT3PP', 'BT3PPP', 'BT4.1', 'BT4.2', 'BT4.3')
+), comunal AS (
+    SELECT comuna, tarifa, SUM(clientes) / 12.0 AS clientes, SUM(kwh) / SUM(clientes) AS kwh
+    FROM base GROUP BY comuna, tarifa
+), regional AS (
+    SELECT region, tarifa, SUM(clientes) / 12.0 AS clientes, SUM(kwh) / SUM(clientes) AS kwh
+    FROM base GROUP BY region, tarifa
+), lugares AS (SELECT DISTINCT region, comuna FROM base)
+SELECT l.comuna, r.tarifa,
+       CASE WHEN c.clientes >= 20 THEN 'COMUNA' ELSE 'REGION' END AS alcance,
+       CAST(ROUND(CASE WHEN c.clientes >= 20 THEN c.clientes ELSE r.clientes END) AS INT) AS clientes,
+       CAST(ROUND(CASE WHEN c.clientes >= 20 THEN c.kwh ELSE r.kwh END) AS INT) AS kwh_mes
+FROM lugares l
+JOIN regional r ON r.region = l.region
+LEFT JOIN comunal c ON c.comuna = l.comuna AND c.tarifa = r.tarifa
+WHERE c.clientes >= 20 OR r.clientes >= 20
+ORDER BY l.comuna, r.tarifa;

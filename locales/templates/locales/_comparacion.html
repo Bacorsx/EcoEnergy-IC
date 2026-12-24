@@ -1,0 +1,23 @@
+{% load humanize %}
+<section class="card">
+  <h2>Comparado con otros negocios</h2>
+  {% if comparacion %}
+  <p><strong>{{ comparacion.resultado }}</strong> de los clientes {{ local.opcion }}{% if local.opcion == "BT2" or local.opcion == "BT3" %} {{ local.get_punta_display|lower }}{% endif %} de {% if comparacion.regional %}tu región{% else %}{{ local.comuna }}{% endif %}.</p>
+  <ul class="barras">
+  {% for nombre, kwh, ancho, clase in comparacion.barras %}
+    <li><div>{{ nombre }} <strong>{{ kwh|floatformat:0|intcomma }} kWh al mes</strong></div>
+      <div class="barra {{ clase }}" aria-hidden="true"><span style="width:{{ ancho }}%"></span></div></li>
+  {% endfor %}
+  </ul>
+  {% if costo.sin_datos %}<p class="aviso">A {{ costo.sin_datos|length }} equipo{{ costo.sin_datos|length|pluralize }} le{{ costo.sin_datos|length|pluralize }} faltan datos, así que tu consumo real puede ser mayor.</p>
+  {% elif comparacion.porcentaje <= -50 %}<p class="aviso">¿Ya agregaste todos tus equipos? Si falta alguno, tu consumo real es mayor. <a href="{% url 'dispositivos:product_create' %}">Agregar equipo</a></p>{% endif %}
+  <p><small class="muted">El promedio mezcla todos los rubros y tamaños, y los clientes grandes lo suben. Sirve para orientarte, no para saber si hay un problema.{% if comparacion.regional %} Usamos la región porque en {{ local.comuna }} hay muy pocos clientes con tu tarifa.{% endif %}</small></p>
+  <p><small class="muted">Facturación real de {{ anio_comparacion }}, cerca de {{ comparacion.clientes|intcomma }} clientes. <a href="{{ fuente_comparacion }}" target="_blank" rel="noopener">Comisión Nacional de Energía</a>.</small></p>
+  {% elif local.opcion == "NO_SE" %}
+  <p>Para compararte necesitamos saber tu tarifa. Sale en tu boleta. <a href="{% url 'locales:editar' local.pk %}">Completar</a></p>
+  {% elif local.opcion == "BT1" %}
+  <p>No comparamos la tarifa BT1: los datos oficiales la cuentan junto con las casas.</p>
+  {% else %}
+  <p>No hay suficientes clientes {{ local.opcion }} en tu zona para hacer una comparación confiable.</p>
+  {% endif %}
+</section>
