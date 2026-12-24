@@ -1,0 +1,7 @@
+<article class="consejo {{ c.tipo|lower }}">
+  <span class="tipo">{{ c.tipo_texto }}</span>
+  <h3>{{ c.titulo }}</h3>
+  <p>{{ c.porque }}</p>
+  <p><strong>Qué hacer:</strong> {{ c.accion }}</p>
+  <p class="muted">Fuente: {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.norma }}</a>{% else %}{{ c.norma }}{% endif %}</p>
+</article>

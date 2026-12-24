@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if local %}Editar local{% else %}Nuevo local{% endif %} · EcoEnergy{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'locales:lista' %}">Volver a mis locales</a>
+<h1>{% if local %}Editar {{ local.nombre }}{% else %}Nuevo local{% endif %}</h1>
+<form method="post" class="ficha">
+  {% csrf_token %}
+  {% if form.errors %}<p class="error" role="alert">No se guardó. Revisa los campos marcados.</p>{% endif %}
+  {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% for titulo, campos in form.grupos %}
+  <fieldset class="card"><legend>{{ titulo }}</legend><div class="campos">{% for campo in campos %}{% include "locales/_campo.html" %}{% endfor %}</div></fieldset>
+  {% endfor %}
+  <fieldset class="card"><legend>Horario</legend>
+    <p class="muted">Deja vacío un día cerrado. Si cierras después de medianoche, escribe la hora del día siguiente. Para 24 horas usa 00:00 a 00:00.</p>
+    {% for nombre, abre, cierra in form.filas_horario %}
+    <div class="dia"><span>{{ nombre }}</span>
+      <label class="oculto" for="{{ abre.id_for_label }}">{{ abre.label }}</label>{{ abre }}<span>a</span>
+      <label class="oculto" for="{{ cierra.id_for_label }}">{{ cierra.label }}</label>{{ cierra }}
+      {% for error in abre.errors %}<div class="error">{{ error }}</div>{% endfor %}{% for error in cierra.errors %}<div class="error">{{ error }}</div>{% endfor %}
+    </div>{% endfor %}
+  </fieldset>
+  <button class="btn btn-dark" type="submit">Guardar local</button>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Mis locales · EcoEnergy{% endblock %}
+{% block content %}
+<div class="card-head"><h1>Mis locales</h1><a class="btn btn-dark" href="{% url 'locales:crear' %}">Nuevo local</a></div>
+<div class="cards">
+{% for l in locales %}
+  <article class="card">
+    <h2><a href="{% url 'locales:detalle' l.pk %}">{{ l.nombre }}</a></h2>
+    <p class="muted">{{ l.get_rubro_display }} · {{ l.comuna }}</p>
+    <p>{% if l.horas_semana %}Abierto {{ l.horas_semana|floatformat }} horas por semana{% else %}Sin horario{% endif %}</p>
+    <a class="btn btn-light" href="{% url 'locales:consejos' l.pk %}">Ver consejos</a>
+  </article>
+{% empty %}<p>Aún no tienes locales. Crea el primero para estimar tu gasto.</p>{% endfor %}
+</div>
+{% endblock %}

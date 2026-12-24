@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Productos{% endblock %}
+{% block title %}Equipos{% endblock %}
 
 {% block content %}
-<h2>Listado de Productos</h2>
+<div class="card-head">
+  <h2>Listado de Equipos</h2>
+  <a class="btn btn-dark" href="{% url 'dispositivos:product_create' %}">Nuevo equipo</a>
+</div>
 
 <form method="get" class="filters">
   <label for="category">Categoría</label>
@@ -16,7 +19,7 @@
     {% endfor %}
   </select>
 
-  <label for="device">Dispositivo</label>
+  <label for="device">Medidor</label>
   <select name="device" id="device">
     <option value="">Todos</option>
     {% for d in devices %}
@@ -40,8 +43,8 @@
     <table class="table">
       <thead>
         <tr>
-          <th>Producto</th>
-          <th>Dispositivo</th>
+          <th>Equipo</th>
+          <th>Medidor</th>
           <th>Zona</th>
           <th>Categoría</th>
           <th>Serie</th>
@@ -76,7 +79,7 @@
             <td>
               <a class="btn btn-light" href="{% url 'dispositivos:product_detail' p.pk %}">Ver detalle</a>
               {% if p.device %}
-                <a class="btn btn-light" href="{% url 'dispositivos:device_detail' p.device.pk %}">Ver dispositivo</a>
+                <a class="btn btn-light" href="{% url 'dispositivos:device_detail' p.device.pk %}">Ver medidor</a>
               {% endif %}
             </td>
           </tr>

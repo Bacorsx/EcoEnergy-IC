@@ -32,12 +32,12 @@
     <h3>Estadísticas</h3>
     <ul class="list">
       <li>
-        <span>Total dispositivos:</span>
+        <span>Total medidores:</span>
         <span class="badge">{{ devices.count }}</span>
       </li>
       <li>
-        <span>Total productos:</span>
-        <span class="badge">{{ zone.devices.all|length }}</span>
+        <span>Total equipos:</span>
+        <span class="badge">{{ products_count }}</span>
       </li>
     </ul>
   </section>
@@ -45,7 +45,7 @@
 
 <section class="card">
   <div class="card-head">
-    <h3>Dispositivos en esta Zona</h3>
+    <h3>Medidores en esta Zona</h3>
     <a href="{% url 'dispositivos:device_list' %}?zone={{ zone.pk }}">Ver todos</a>
   </div>
   
@@ -55,7 +55,7 @@
         <tr>
           <th>Nombre</th>
           <th>Serie</th>
-          <th>Productos</th>
+          <th>Equipos</th>
           <th>Acciones</th>
         </tr>
       </thead>
@@ -75,7 +75,7 @@
       </tbody>
     </table>
   {% else %}
-    <p class="muted">No hay dispositivos en esta zona.</p>
+    <p class="muted">No hay medidores en esta zona.</p>
   {% endif %}
 </section>
 

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ local.nombre }} · EcoEnergy{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'locales:lista' %}">Volver a mis locales</a>
+<div class="card-head"><h1>{{ local.nombre }}</h1><a class="btn btn-dark" href="{% url 'locales:editar' local.pk %}">Editar</a></div>
+<p class="muted">{{ local.get_rubro_display }} · {% if local.direccion %}{{ local.direccion }}, {% endif %}{{ local.comuna }}</p>
+<div class="grid halves">
+  <section class="card">
+    <h2>Horario</h2>
+    <table class="table">
+    {% for h in local.horarios.all %}<tr><td>{{ h.get_dia_display }}</td><td>{{ h.abre|time:"H:i" }} a {{ h.cierra|time:"H:i" }}</td><td class="num">{{ h.horas|floatformat }} h</td></tr>
+    {% empty %}<tr><td>Sin horario. <a href="{% url 'locales:editar' local.pk %}">Agregarlo</a></td></tr>{% endfor %}
+    </table>
+    <p class="muted">Los días que no aparecen están cerrados.</p>
+  </section>
+  <section class="card"><h2>Costo mensual estimado</h2>{% include "locales/_desglose.html" %}</section>
+</div>
+<section class="card"><div class="card-head"><h2>Equipos</h2><a class="btn btn-light" href="{% url 'dispositivos:product_create' %}">Agregar equipo</a></div>{% include "locales/_equipos.html" %}</section>
+<p><a class="btn btn-light" href="{% url 'locales:consejos' local.pk %}">Ver consejos</a> <a class="btn btn-light" href="{% url 'locales:eliminar' local.pk %}">Eliminar local</a></p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Privacidad · EcoEnergy{% endblock %}
+{% block content %}
+<article class="texto">
+<h1>Política de privacidad</h1>
+<p class="muted">Versión de diciembre de 2026</p>
+<h2>Quién responde por tus datos</h2>
+{% if responsable and contacto %}<p>{{ responsable }}. Contacto: {{ contacto }}.</p>
+{% else %}<p class="aviso">Esta es una versión de prueba: todavía no se ha definido una persona o empresa responsable. No ingreses datos reales de clientes.</p>{% endif %}
+<h2>Qué guardamos y para qué</h2>
+<ul>
+<li><strong>Tu cuenta:</strong> usuario, correo, nombre si lo agregas y contraseña cifrada de forma irreversible. Sirven para que entres y recuperes el acceso.</li>
+<li><strong>Tu empresa:</strong> locales, horarios, equipos y mediciones. Sirven para calcular el costo y mostrar consejos. No pedimos nombres de tus trabajadores, solo cuántas personas trabajan.</li>
+<li><strong>Cookies:</strong> solo las necesarias para mantener tu sesión y proteger los formularios.</li>
+</ul>
+<h2>Con quién se comparten</h2>
+<p>No vendemos tus datos ni los mostramos a otras empresas de la app. Las personas que administran la plataforma pueden acceder a ellos para dar soporte. El diseño de la página se carga desde jsDelivr, un servicio externo que recibe tu dirección IP al abrirla.</p>
+<h2>Tus derechos</h2>
+<p>Puedes ver y corregir tus datos, descargar una copia y eliminar tu cuenta desde <a href="{% url 'cuenta' %}">Mi cuenta</a>. Eliminarla también retira tu autorización. Si eres la única persona de tu empresa, se borran además sus locales, equipos y mediciones.</p>
+<h2>Marco legal</h2>
+<p>Hoy rige la <a href="https://www.bcn.cl/leychile/navegar?idNorma=141599" target="_blank" rel="noopener">Ley 19.628</a>. La <a href="https://www.bcn.cl/leychile/navegar?idNorma=1209272" target="_blank" rel="noopener">Ley 21.719</a>, que la refuerza, comenzará a regir el 15 de octubre de 2027.</p>
+</article>
+{% endblock %}

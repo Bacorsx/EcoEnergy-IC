@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Consejos · {{ local.nombre }} · EcoEnergy{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'locales:detalle' local.pk %}">Volver a {{ local.nombre }}</a>
+<h1>Consejos para {{ local.nombre }}</h1>
+<p>Según los datos que ingresaste. Son una orientación: no certifican que cumples la ley ni reemplazan a un instalador autorizado, a tu mutualidad o a una persona abogada. Artículos citados leídos el {{ normas_revisadas|date:"d-m-Y" }}; pueden haber cambiado.</p>
+<div class="consejos">
+{% for c in pendientes %}<div>{% include "locales/_consejo.html" %}
+  <form method="post" action="{% url 'locales:consejo_marcar' local.pk %}">{% csrf_token %}<input type="hidden" name="clave" value="{{ c.clave }}"><button class="btn btn-light" type="submit">Marcar como revisado</button></form></div>
+{% empty %}<p>No quedan consejos pendientes con los datos actuales.</p>{% endfor %}
+</div>
+{% if revisados %}
+<h2>Ya revisados</h2>
+<ul class="list">{% for c in revisados %}<li><span>{{ c.titulo }}<br><small class="muted">{{ c.revisado.fecha|date:"d-m-Y" }}{% if c.revisado.usuario %} · {{ c.revisado.usuario.username }}{% endif %}</small></span>
+<form method="post" action="{% url 'locales:consejo_marcar' local.pk %}">{% csrf_token %}<input type="hidden" name="clave" value="{{ c.clave }}"><button class="btn btn-light" type="submit">Volver a pendientes</button></form></li>{% endfor %}</ul>
+{% endif %}
+<section class="card">
+  <h2>Si tu boleta parece mal cobrada</h2>
+  <p>Reclama primero a tu distribuidora y guarda el número de reclamo. Tiene 30 días para responder. Si no responde o no estás de acuerdo, puedes reclamar ante la SEC.</p>
+  <p class="muted">Fuente: <a href="https://www.chileatiende.gob.cl/fichas/2692" target="_blank" rel="noopener">ChileAtiende</a></p>
+</section>
+{% endblock %}

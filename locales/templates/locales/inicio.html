@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Inicio · EcoEnergy{% endblock %}
+{% block content %}
+{% if not local %}
+<section class="vacio">
+  <h1>Empieza por tu local</h1>
+  <p>Con el horario, los equipos y tu boleta podremos estimar cuánto gastas en luz y qué equipo pesa más.</p>
+  <a class="btn btn-dark" href="{% url 'locales:crear' %}">Crear mi local</a>
+</section>
+{% else %}
+
+{% if locales|length > 1 %}
+<nav class="elegir" aria-label="Elegir local">
+  {% for l in locales %}<a href="?local={{ l.pk }}" {% if l.pk == local.pk %}aria-current="page"{% endif %}>{{ l.nombre }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+<section class="respuesta">
+  <p class="muted">{{ local.nombre }} · {{ local.comuna }}</p>
+  {% if costo.total is None or not costo.equipos %}
+    <h1>{% if not costo.equipos %}Agrega tus equipos para ver el costo{% else %}Usas cerca de {{ costo.kwh|floatformat:0 }} kWh al mes{% endif %}</h1>
+    {% if not local.tarifa %}<p>Falta elegir tu tarifa para calcular el costo. <a href="{% url 'locales:editar' local.pk %}">Completar datos de la boleta</a></p>{% endif %}
+  {% else %}
+    <h1>Gastas cerca de <span class="monto">${{ costo.total|floatformat:0|intcomma }}</span> al mes en luz</h1>
+    <p><span class="sello">Estimado</span> Según la ficha y las horas de uso de tus equipos. No es una medición.</p>
+  {% endif %}
+  {% if costo.total is not None and costo.potencia is None %}<p class="aviso">Falta la potencia contratada, así que el total real es mayor. <a href="{% url 'locales:editar' local.pk %}">Agregarla</a></p>{% endif %}
+</section>
+
+{% if equipos_sin_local %}<p class="aviso">Tienes {{ equipos_sin_local }} equipo{{ equipos_sin_local|pluralize }} sin local, fuera de este cálculo. <a href="{% url 'dispositivos:product_list' %}">Asignar</a></p>{% endif %}
+
+<div class="grid halves">
+  <section class="card">
+    <div class="card-head"><h2>Qué equipo pesa más</h2><a class="btn btn-light" href="{% url 'dispositivos:product_create' %}">Agregar equipo</a></div>
+    {% include "locales/_equipos.html" %}
+  </section>
+
+  <section class="card">
+    <h2>De dónde sale el total</h2>
+    {% include "locales/_desglose.html" %}
+  </section>
+</div>
+
+<section>
+  <div class="card-head"><h2>Lo primero que conviene revisar</h2><a href="{% url 'locales:consejos' local.pk %}">Ver los {{ total_consejos }} consejos</a></div>
+  <div class="consejos">
+  {% for c in consejos %}{% include "locales/_consejo.html" %}{% empty %}<p class="muted">No hay consejos pendientes con los datos que ingresaste.</p>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

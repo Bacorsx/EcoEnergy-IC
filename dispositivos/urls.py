@@ -10,6 +10,7 @@ urlpatterns = [
 
     # Zones
     path("zones/", views.zone_list, name="zone_list"),
+    path("zones/create/", views.zone_create, name="zone_create"),
     path("zones/<int:pk>/", views.zone_detail, name="zone_detail"),
 
     # Categories

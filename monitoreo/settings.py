@@ -10,22 +10,34 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 AUTH_USER_MODEL = "usuarios.User"
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Lee el archivo .env, que no se sube a Git. Las variables del sistema tienen prioridad.
+load_dotenv(BASE_DIR / '.env')
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@x^b8y4fao14!uxf9r05#f%a-s)un)&pepxlo4nauq!u4he9ek'
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        'Falta SECRET_KEY. Copia .env.example como .env y sigue sus instrucciones.'
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-ALLOWED_HOSTS = []
+# Por seguridad queda apagado si nadie lo activa.
+DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 # Application definition
 
@@ -36,9 +48,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',
     'core',
     'dispositivos.apps.DispositivosConfig',
     'usuarios',
+    'locales',
 
 ]
 
@@ -106,6 +120,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "es"
 TIME_ZONE = "America/Santiago"
 USE_I18N = True
+FORMAT_MODULE_PATH = ["monitoreo.formats"]  # punto de miles, como en Chile
 USE_TZ = False
 
 
@@ -126,5 +141,19 @@ LOGOUT_REDIRECT_URL = "/usuarios/login/"
 # Envío de mails (desarrollo: muestra el mail en consola)
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "no-reply@ecoenergy.local"
+
+# Quién responde por los datos personales. Se muestra en la página de privacidad.
+RESPONSABLE_DATOS = os.environ.get('RESPONSABLE_DATOS', '')
+CONTACTO_DATOS = os.environ.get('CONTACTO_DATOS', '')
+
+# En un servidor (DEBUG apagado) todo viaja cifrado por HTTPS.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24  # un día; aumentar cuando HTTPS esté probado
+    # Activar solo si el servidor pone este encabezado delante de Django.
+    if os.environ.get('DETRAS_DE_PROXY', '').lower() == 'true':
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Eliminar local · EcoEnergy{% endblock %}
+{% block content %}
+<section class="card"><h1>¿Eliminar {{ local.nombre }}?</h1>
+<p>Dejará de aparecer en la app. Sus equipos no se eliminan: quedarán sin local.</p>
+<form method="post">{% csrf_token %}<button class="btn btn-dark" type="submit">Eliminar local</button> <a class="btn btn-light" href="{% url 'locales:detalle' local.pk %}">Cancelar</a></form></section>
+{% endblock %}

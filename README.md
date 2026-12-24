@@ -1,6 +1,6 @@
 Proyecto usado para comprender los procesos bases de backend
 🌿 EcoEnergy-IC
-Sistema de monitoreo energético para PYMEs, desarrollado con Django. Permite registrar dispositivos, productos y mediciones de consumo, y genera alertas automáticas ante valores fuera de rango.
+App web para que una pyme sepa cuánto gasta en luz, qué equipo pesa más y qué conviene revisar por ley y seguridad. Hecha con Django.
 
 https://img.shields.io/badge/Python-3.10+-blue.svg
 https://img.shields.io/badge/Django-5.2.6-green.svg
@@ -8,40 +8,24 @@ https://img.shields.io/badge/DB-SQLite-blue.svg
 https://img.shields.io/badge/License-MIT-yellow.svg
 
 📖 Descripción
-EcoEnergy-IC nace con el objetivo de ayudar a las pequeñas y medianas empresas a centralizar y visualizar su consumo energético. A través de un panel intuitivo, los usuarios pueden:
+Cada empresa registra sus locales, horarios y equipos. La app estima el costo mensual con una tarifa oficial y muestra de dónde sale cada cifra. No fabrica ni controla equipos: registra los medidores que la pyme ya tiene.
 
-Organizar dispositivos y productos por zonas y categorías.
+✨ Qué hace hoy
 
-Registrar mediciones periódicas de consumo.
+- Costo mensual estimado por local y por equipo, con la fuente de la tarifa.
+- Consejos de seguridad, ley y tarifa según los datos ingresados, cada uno con su norma o recomendación.
+- Empresas separadas: nadie puede ver ni modificar datos de otra.
+- Registro de equipos con ficha técnica y de medidores con sus límites.
+- Alertas cuando una medición cae dentro de un rango configurado.
+- Privacidad: autorización al registrarse, descarga de datos propios y eliminación de la cuenta.
 
-Definir alertas personalizadas (Grave, Alto, Mediano) que se activan automáticamente cuando los valores superan los rangos establecidos.
+⚠️ Límites
 
-Gestionar usuarios con roles dentro de cada organización.
-
-El sistema implementa borrado lógico (soft delete) en todos los modelos, lo que permite auditoría y recuperación de datos eliminados.
-
-✨ Características principales
-Dashboard con indicadores clave:
-
-Conteo de productos por categoría/zonas.
-
-Alertas de la última semana.
-
-Últimas mediciones registradas.
-
-Eventos de alerta recientes.
-
-Gestión de dispositivos: creación, edición, listado con filtros.
-
-Gestión de productos: asociados a dispositivos, con historial de mediciones.
-
-Alertas automáticas: se activan al registrar una medición que supera los límites configurados.
-
-Autenticación completa: login, logout, recuperación de contraseña.
-
-Internacionalización: configurado en español y zona horaria America/Santiago.
-
-Modelo de usuario personalizado: extiende AbstractUser para incluir relación con Organization.
+- El costo es una estimación por ficha y horas de uso. No es una medición ni una boleta.
+- Solo incluye la tarifa BT2 de Enel para Santiago con red aérea, vigente desde diciembre de 2026.
+- Los consejos orientan. No certifican cumplimiento ni reemplazan a profesionales.
+- Las mediciones y sus rangos se cargan desde el administrador. Falta la carga por archivo.
+- El campo de rol existe, pero todavía no cambia los permisos.
 
 🛠️ Tecnologías utilizadas
 Backend: Django 5.2.6
@@ -50,7 +34,7 @@ Base de datos: SQLite (desarrollo), compatible con PostgreSQL/MySQL en producci�
 
 Frontend: Django Templates + CSS/JS estáticos.
 
-Autenticación: sistema de usuarios propio con roles.
+Autenticación: modelo de usuario propio, asociado a una empresa.
 
 📋 Requisitos previos
 Python 3.10 o superior
@@ -75,32 +59,40 @@ source venv/bin/activate      # Linux/macOS
 # 3. Instalar dependencias
 pip install -r requirements.txt
 
-# 4. Ejecutar migraciones
+# 4. Configurar la clave: copia .env.example como .env y sigue sus instrucciones
+cp .env.example .env          # Linux/macOS
+# copy .env.example .env      # Windows
+
+# 5. Ejecutar migraciones
 python manage.py migrate
 
-# 5. Crear un superusuario
+# 6. Crear un superusuario
 python manage.py createsuperuser
 
-# 6. Iniciar servidor de desarrollo
+# 7. Ejecutar las pruebas
+python manage.py test
+
+# 8. Iniciar servidor de desarrollo
 python manage.py runserver
 Accede a http://localhost:8000 y comienza a usar el sistema.
 
 🧑‍💻 Uso básico
-Inicia sesión con el superusuario o registra un nuevo usuario.
+1. Regístrate con el nombre de tu empresa.
+2. Crea un local con su horario y los datos de tu boleta.
+3. Agrega equipos con la potencia o el consumo diario de su ficha.
+4. Mira el costo y los consejos en Inicio.
 
-Desde el Dashboard visualiza el resumen de consumo y alertas.
-
-Accede a Dispositivos para agregar nuevos equipos y asignar productos.
-
-En Productos, registra mediciones periódicas y observa las alertas generadas.
-
-Gestiona alertas y umbrales desde la interfaz de administración o mediante los modelos.
+🧮 Cómo se calcula
+kWh al mes = kW × porcentaje de uso × horas al mes × cantidad (mes de 30 días).
+Costo = kWh × precio por kWh + cargo fijo + kW contratados × precio de potencia.
+Si la ficha indica consumo diario, se usa ese dato. El código está en locales/costos.py.
 
 📁 Estructura del proyecto
 text
 EcoEnergy-IC/
 ├── core/                   # Modelos base (BaseModel, Organization, soft delete)
 ├── dispositivos/           # Lógica de negocio (dispositivos, productos, mediciones, alertas)
+├── locales/                # Locales, horarios, tarifas, costo estimado y consejos
 ├── monitoreo/              # Configuración del proyecto Django (settings, urls, wsgi)
 ├── usuarios/               # Modelo de usuario personalizado y vistas de autenticación
 ├── templates/              # Plantillas HTML globales
@@ -119,7 +111,14 @@ Measurement	Medición de consumo (valor, unidad, fecha).
 Alert	Definición de alerta con severidad (Grave, Alto, Mediano).
 ProductAlert	Asociación entre un producto y una alerta, con rango de valores.
 ProductAlertEvent	Evento de alerta disparado por una medición concreta.
-Todos los modelos heredan de BaseModel, que añade automáticamente created_at, updated_at y soporte para soft delete (deleted_at y estado).
+Local	Local de una empresa, con comuna, tarifa y potencia contratada.
+Horario	Horas de apertura de un local por día.
+Tarifa	Precios de una distribuidora, con vigencia y fuente oficial.
+ConsejoRevisado	Quién revisó un consejo y cuándo.
+
+En pantalla, Product se llama Equipo y Device se llama Medidor.
+
+Los modelos principales heredan de BaseModel, que añade automáticamente created_at, updated_at y soporte para soft delete (deleted_at y estado).
 
 🤝 Contribución
 Las contribuciones son bienvenidas. Si deseas mejorar el proyecto:

@@ -6,6 +6,12 @@ urlpatterns = [
      # Registro
     path("registro/", views.signup, name="signup"),
 
+    # Privacidad y datos propios
+    path("privacidad/", views.privacidad, name="privacidad"),
+    path("cuenta/", views.cuenta, name="cuenta"),
+    path("cuenta/descargar/", views.descargar_datos, name="descargar_datos"),
+    path("cuenta/eliminar/", views.eliminar_cuenta, name="eliminar_cuenta"),
+
     # Login / Logout
     path("login/", auth_views.LoginView.as_view(
         template_name="registration/login.html",

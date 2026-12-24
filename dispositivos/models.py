@@ -1,9 +1,12 @@
 # dispositivos/models.py
-from django.db import models
-from django.core.validators import MinValueValidator
+from django.db import models, transaction
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import Q  
 from core.models import BaseModel, Organization
 
+
+
+SI_NO = [("SI", "Sí"), ("NO", "No"), ("NO_SE", "No lo sé")]
 
 
 class Zone(BaseModel):
@@ -14,7 +17,14 @@ class Zone(BaseModel):
 
     class Meta:
         db_table = "zone"
-        unique_together = (("organization", "name"),)
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "name"],
+                condition=Q(deleted_at__isnull=True),
+                name="uq_zone_org_name_vivas",
+                violation_error_message="Ya tienes una zona con ese nombre.",
+            ),
+        ]
         ordering = ["name"]
         indexes = [
             models.Index(fields=["organization", "name"]),
@@ -42,6 +52,19 @@ class Device(BaseModel):
     serial_number = models.CharField(max_length=100, blank=True, null=True)
     installed_at = models.DateTimeField(blank=True, null=True)
 
+    # Ficha del medidor. La app no lo controla: la usa para avisar si no es adecuado.
+    TIPOS = [
+        ("ENCHUFE", "Enchufe inteligente"), ("TABLERO", "Medidor en el tablero"),
+        ("INTEGRADO", "Conexión propia del equipo"), ("OTRO", "Otro"),
+    ]
+    tipo = models.CharField(max_length=10, choices=TIPOS, default="OTRO")
+    marca_modelo = models.CharField("marca y modelo", max_length=120, blank=True)
+    potencia_max_w = models.PositiveIntegerField("potencia máxima (W)", null=True, blank=True)
+    admite_motores = models.CharField(
+        "¿la ficha dice que admite motores?", max_length=5, choices=SI_NO, default="NO_SE"
+    )
+    ficha_url = models.URLField("enlace a la ficha", max_length=500, blank=True)
+
     zone = models.ForeignKey(
         Zone, on_delete=models.PROTECT, related_name="devices"
     )
@@ -51,7 +74,15 @@ class Device(BaseModel):
 
     class Meta:
         db_table = "device"
-        unique_together = (("organization", "serial_number"),)
+        # Solo cuentan los registros vivos: la serie de uno borrado se puede reutilizar.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "serial_number"],
+                condition=Q(deleted_at__isnull=True),
+                name="uq_device_org_serial_vivos",
+                violation_error_message="Ya tienes un medidor con ese número de serie.",
+            ),
+        ]
         ordering = ["name"]
         indexes = [
             models.Index(fields=["organization"]),
@@ -60,6 +91,12 @@ class Device(BaseModel):
 
     def __str__(self):
         return f"{self.name} ({self.organization.name})"
+
+    @transaction.atomic
+    def delete(self, using=None, keep_parents=False):
+        # La pantalla de confirmación avisa que sus productos también se eliminan.
+        self.products.all().delete()
+        super().delete(using=using, keep_parents=keep_parents)
 
 
 class Product(BaseModel):
@@ -72,9 +109,52 @@ class Product(BaseModel):
         null=True, blank=True
     )
 
+    # Un producto puede no tener dispositivo, así que guarda su propia empresa.
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="products",
+        null=True, blank=True
+    )
+
     category = models.ForeignKey(
         Category, on_delete=models.PROTECT, related_name="products"
     )
+
+    # Ubicación y uso, para estimar el costo
+    USOS = [
+        ("HORARIO", "Mientras el local está abierto"),
+        ("SIEMPRE", "Encendido las 24 horas"),
+        ("PROPIO", "Horario propio"),
+    ]
+    local = models.ForeignKey(
+        "locales.Local", on_delete=models.SET_NULL, related_name="equipos", null=True, blank=True
+    )
+    cantidad = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1)])
+    potencia_w = models.PositiveIntegerField("potencia (W)", null=True, blank=True)
+    consumo_kwh_dia = models.DecimalField(
+        "consumo diario (kWh)", max_digits=8, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    uso = models.CharField("funciona", max_length=10, choices=USOS, default="HORARIO")
+    horas_dia = models.DecimalField(
+        "horas por día", max_digits=4, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(24)],
+    )
+    dias_semana = models.PositiveSmallIntegerField(
+        "días por semana", null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(7)],
+    )
+    factor_uso = models.PositiveSmallIntegerField(
+        "porcentaje de la potencia que usa", default=100,
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+    )
+
+    # Ficha técnica y seguridad
+    marca = models.CharField(max_length=100, blank=True)
+    ficha_url = models.URLField("enlace a la ficha técnica", max_length=500, blank=True)
+    sello_sec = models.CharField("¿tiene sello SEC?", max_length=5, choices=SI_NO, default="NO_SE")
+    tiene_motor = models.BooleanField("tiene motor o compresor", default=False)
+    partes_moviles = models.BooleanField("puede atrapar, cortar o golpear", default=False)
+    usa_alargador = models.BooleanField("está conectado a un alargador", default=False)
 
     class Meta:
         db_table = "product"
@@ -87,17 +167,25 @@ class Product(BaseModel):
             models.UniqueConstraint(
                 fields=["device", "serial_number"],
                 name="uq_products_device_serial_nonnull",
-                condition=Q(device__isnull=False)
+                condition=Q(device__isnull=False, deleted_at__isnull=True),
+                violation_error_message="Ese medidor ya tiene un equipo con ese número de serie.",
             ),
             models.UniqueConstraint(
-                fields=["serial_number"],
-                name="uq_products_serial_when_device_null",
-                condition=Q(device__isnull=True),
+                fields=["organization", "serial_number"],
+                name="uq_products_org_serial_sin_device",
+                condition=Q(device__isnull=True, deleted_at__isnull=True),
+                violation_error_message="Ya tienes un equipo sin medidor con ese número de serie.",
             )
         ]
 
     def __str__(self):
         return self.name if not self.device else f"{self.name} ({self.device.name})"
+
+    def save(self, *args, **kwargs):
+        # Con dispositivo, la empresa siempre es la del dispositivo.
+        if self.device_id:
+            self.organization_id = self.device.organization_id
+        super().save(*args, **kwargs)
 
 
 class Measurement(BaseModel):

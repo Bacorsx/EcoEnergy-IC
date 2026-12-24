@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · EcoEnergy{% endblock %}
+{% block title %}Mediciones · EcoEnergy{% endblock %}
 {% block content %}
 
 <div class="grid kpis">
   <section class="card">
-    <h3>DISPOSITIVOS POR CATEGORÍA</h3>
+    <h3>EQUIPOS POR CATEGORÍA</h3>
     <ul class="list">
       {% for c in counts_by_cat %}
-        <li><span>{{ c.name }}</span><span class="badge">{{ c.n }}</span></li>
+        <li><span>{{ c.name }}</span><span class="badge">{{ c.product_count }}</span></li>
       {% empty %}<li>Sin categorías</li>{% endfor %}
     </ul>
   </section>
 
   <section class="card">
-    <h3>DISPOSITIVOS POR ZONA</h3>
+    <h3>MEDIDORES POR ZONA</h3>
     <ul class="list">
       {% for z in counts_by_zone %}
         <li><span>{{ z.name }}</span><span class="badge">{{ z.n }}</span></li>
@@ -39,7 +39,7 @@
     </div>
     <table class="table">
       <thead>
-        <tr><th>Fecha/Hora</th><th>Dispositivo</th><th>Producto</th><th>Valor</th></tr>
+        <tr><th>Fecha/Hora</th><th>Medidor</th><th>Equipo</th><th>Valor</th></tr>
       </thead>
       <tbody>
       {% for m in last_measurements %}
@@ -94,7 +94,7 @@
 
 <section class="card">
   <div class="card-head">
-    <h3>DISPOSITIVOS</h3>
+    <h3>MEDIDORES</h3>
     <a href="{% url 'dispositivos:device_list' %}">Ir a listado</a>
   </div>
 
@@ -123,7 +123,7 @@
         <div class="meta">{{ d.zone.name }}</div>
       </article>
     {% empty %}
-      <div class="muted">No hay dispositivos con estos filtros.</div>
+      <div class="muted">No hay medidores con estos filtros.</div>
     {% endfor %}
   </div>
 </section>

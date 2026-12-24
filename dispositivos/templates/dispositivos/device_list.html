@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Dispositivos · EcoEnergy{% endblock %}
+{% block title %}Medidores · EcoEnergy{% endblock %}
 {% block content %}
 
 <a class="back" href="{% url 'dispositivos:dashboard' %}">Volver al dashboard</a>
-<h2>DISPOSITIVOS</h2>
+<h2>MEDIDORES</h2>
 
 <form method="get" class="filters row">
   <div>
@@ -33,11 +33,11 @@
 
 <section class="card">
   <div class="card-head">
-    <h3>Listado de dispositivos</h3>
-    <a class="btn btn-primary" href="{% url 'dispositivos:device_create' %}">Nuevo dispositivo</a>
+    <h3>Listado de medidores</h3>
+    <a class="btn btn-dark" href="{% url 'dispositivos:device_create' %}">Nuevo medidor</a>
   </div>
   <table class="table">
-    <thead><tr><th>Nombre</th><th>Serie</th><th>Zona</th><th>Productos</th><th>Acciones</th></tr></thead>
+    <thead><tr><th>Nombre</th><th>Serie</th><th>Zona</th><th>Equipos</th><th>Acciones</th></tr></thead>
     <tbody>
       {% for d in devices %}
         <tr>

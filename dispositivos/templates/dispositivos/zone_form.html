@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Nueva zona · EcoEnergy{% endblock %}
+{% block content %}
+
+<a class="back" href="{% url 'dispositivos:zone_list' %}">Volver a zonas</a>
+<h2>Nueva zona</h2>
+
+<section class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="error">{{ error }}</div>{% endfor %}
+    <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}
+    {% if form.name.errors %}<div class="error">{{ form.name.errors.0 }}</div>{% endif %}
+    <button type="submit" class="btn btn-dark">Crear zona</button>
+    <a class="btn btn-light" href="{% url 'dispositivos:zone_list' %}">Cancelar</a>
+  </form>
+</section>
+
+{% endblock %}

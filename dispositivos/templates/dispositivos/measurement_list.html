@@ -8,8 +8,8 @@
   <thead>
     <tr>
       <th>Fecha/Hora</th>
-      <th>Dispositivo</th>
-      <th>Producto</th>
+      <th>Medidor</th>
+      <th>Equipo</th>
       <th>Valor</th>
       <th>Alertas</th>
     </tr>
@@ -48,11 +48,11 @@
 {% if measurements.paginator.num_pages > 1 %}
 <div class="pagination">
   {% if measurements.has_previous %}
-    <a href="?page={{ measurements.previous_page_number }}">Anterior</a>
+    <a href="?page={{ measurements.previous_page_number }}{% if product_selected %}&product={{ product_selected }}{% endif %}">Anterior</a>
   {% endif %}
   <span>Página {{ measurements.number }} de {{ measurements.paginator.num_pages }}</span>
   {% if measurements.has_next %}
-    <a href="?page={{ measurements.next_page_number }}">Siguiente</a>
+    <a href="?page={{ measurements.next_page_number }}{% if product_selected %}&product={{ product_selected }}{% endif %}">Siguiente</a>
   {% endif %}
 </div>
 {% endif %}
